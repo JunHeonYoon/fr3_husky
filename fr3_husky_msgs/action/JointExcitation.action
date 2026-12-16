@@ -1,0 +1,48 @@
+# Safe joint-torque excitation around the pose latched when the goal starts.
+# All vector fields accept either one value (broadcast to every controlled joint)
+# or exactly 7*num_robots values in controller joint order.
+
+uint8 HOLD=0
+uint8 SINE=1
+uint8 MULTISINE=2
+uint8 CHIRP=3
+
+uint8 excitation_type
+string active_arm                  # left, right, or both; controller must be dual-arm
+string output_path                 # absolute, non-existing .csv path for the 1 kHz dataset
+string collision_group             # empty selects dual_fr3_arm
+string workspace_frame             # FK reference frame; empty disables the Cartesian bound
+string[] workspace_links           # links checked by FK (for example right_fr3_link1..8)
+float64 workspace_min_y            # require every listed link y >= this value [m]
+float64 workspace_max_y            # require every listed link y <= this value [m]
+float64 duration                    # [s], (0, 120]
+float64 ramp_time                   # [s], raised-cosine ramp at both ends
+float64[] motion_amplitude          # desired joint-motion amplitude [rad]
+float64[] torque_amplitude          # additive excitation torque [Nm]
+float64[] frequency                 # SINE frequency / MULTISINE base / CHIRP start [Hz]
+float64[] end_frequency             # CHIRP end frequency [Hz]; ignored otherwise
+float64[] phase                     # per-joint phase [rad]
+float64[] stiffness                 # PACE position-target Kp [Nm/rad]
+float64[] damping                   # damping on measured velocity, dq_ref=0 [Nms/rad]
+float64[] torque_limit              # absolute commanded torque limit [Nm]
+float64 max_position_deviation      # abort if |q-q_start| exceeds this [rad]
+float64 max_velocity                # abort if |dq| exceeds this [rad/s]
+bool auto_scale_motion              # retry invalid preflight paths with smaller motion amplitude
+float64 min_motion_scale            # lower bound for deterministic amplitude backoff, (0, 1]
+---
+bool success
+string message
+uint64 samples
+string output_path
+uint64 collision_checks
+uint64 preflight_checks
+float64 applied_motion_scale
+---
+float64 elapsed_time
+float64 progress
+uint64 samples_recorded
+bool collision_valid
+float64[] q
+float64[] dq
+float64[] measured_torque           # joint effort state; tau_J on real Franka hardware [Nm]
+float64[] commanded_torque          # torque written to the effort interface [Nm]
