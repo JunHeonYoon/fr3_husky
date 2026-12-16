@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="fr3">
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="single_fr3">
 
     <xacro:include filename="$(find franka_description)/robots/common/franka_arm.srdf.xacro"/>
     <xacro:include filename="$(find fr3_husky_description)/robots/husky_base.srdf.xacro"/>
@@ -48,9 +48,11 @@
 
     <!-- hand - d435i -->
     <xacro:if value="$(arg hand)">
-        <disable_collisions link1="${modified_prefix}fr3_hand"        link2="${modified_prefix}d435i" reason="Default"/>
-        <disable_collisions link1="${modified_prefix}fr3_leftfinger"  link2="${modified_prefix}d435i" reason="Default"/>
-        <disable_collisions link1="${modified_prefix}fr3_rightfinger" link2="${modified_prefix}d435i" reason="Default"/>
+        <xacro:if value="$(arg use_d435i)">
+            <disable_collisions link1="${modified_prefix}fr3_hand"        link2="${modified_prefix}d435i_link" reason="Default"/>
+            <disable_collisions link1="${modified_prefix}fr3_leftfinger"  link2="${modified_prefix}d435i_link" reason="Default"/>
+            <disable_collisions link1="${modified_prefix}fr3_rightfinger" link2="${modified_prefix}d435i_link" reason="Default"/>
+        </xacro:if>
     </xacro:if>
 
     <!-- hand - arm -->
@@ -133,9 +135,9 @@
 
         <xacro:unless value="$(arg mobile)">
             <xacro:if value="$(arg with_sc)">
-                <disable_collisions link1="${modified_prefix}fr3_hand"        link2="base"  reason="User"/>
-                <disable_collisions link1="${modified_prefix}fr3_leftfinger"  link2="base"  reason="User"/>
-                <disable_collisions link1="${modified_prefix}fr3_rightfinger" link2="base"  reason="User"/>
+                <disable_collisions link1="${modified_prefix}fr3_hand"        link2="base_link"  reason="User"/>
+                <disable_collisions link1="${modified_prefix}fr3_leftfinger"  link2="base_link"  reason="User"/>
+                <disable_collisions link1="${modified_prefix}fr3_rightfinger" link2="base_link"  reason="User"/>
 
             </xacro:if>
         </xacro:unless>
@@ -240,7 +242,8 @@
                            hand="$(arg hand)"
                            ee_id="franka_hand"
                            no_prefix="false"
-                           arm_prefix="${modified_prefix}">
+                           arm_prefix="${modified_prefix}"
+                           base_link="base_link">
     </xacro:franka_arm_srdf>
 
     <xacro:if value="$(arg with_sc)">
@@ -387,16 +390,16 @@
     </xacro:if>
 
     <xacro:unless value="$(arg mobile)">
-        <disable_collisions link1="${modified_prefix}fr3_link0"  link2="base"  reason="Adjacent"/>
-        <disable_collisions link1="${modified_prefix}fr3_link1"  link2="base"  reason="Never"/>
-        <disable_collisions link1="${modified_prefix}fr3_link2"  link2="base"  reason="Never"/>
-        <disable_collisions link1="${modified_prefix}fr3_link3"  link2="base"  reason="Never"/>
-        <disable_collisions link1="${modified_prefix}fr3_link4"  link2="base"  reason="Never"/>
+        <disable_collisions link1="${modified_prefix}fr3_link0"  link2="base_link"  reason="Adjacent"/>
+        <disable_collisions link1="${modified_prefix}fr3_link1"  link2="base_link"  reason="Never"/>
+        <disable_collisions link1="${modified_prefix}fr3_link2"  link2="base_link"  reason="Never"/>
+        <disable_collisions link1="${modified_prefix}fr3_link3"  link2="base_link"  reason="Never"/>
+        <disable_collisions link1="${modified_prefix}fr3_link4"  link2="base_link"  reason="Never"/>
 
         <xacro:if value="$(arg with_sc)">
-            <disable_collisions link1="${modified_prefix}fr3_link5" link2="base" reason="User"/>
-            <disable_collisions link1="${modified_prefix}fr3_link6" link2="base" reason="User"/>
-            <disable_collisions link1="${modified_prefix}fr3_link7" link2="base" reason="User"/>
+            <disable_collisions link1="${modified_prefix}fr3_link5" link2="base_link" reason="User"/>
+            <disable_collisions link1="${modified_prefix}fr3_link6" link2="base_link" reason="User"/>
+            <disable_collisions link1="${modified_prefix}fr3_link7" link2="base_link" reason="User"/>
         </xacro:if>
     </xacro:unless>
 
