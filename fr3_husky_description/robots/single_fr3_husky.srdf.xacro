@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="fr3">
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="single_fr3_husky">
 
     <xacro:include filename="$(find franka_description)/robots/common/franka_arm.srdf.xacro"/>
     <xacro:include filename="$(find fr3_husky_description)/robots/husky_base.srdf.xacro"/>
@@ -53,9 +53,11 @@
 
     <!-- hand - d435i -->
     <xacro:if value="$(arg hand)">
-        <disable_collisions link1="${modified_prefix}fr3_hand"        link2="${modified_prefix}d435i" reason="Default"/>
-        <disable_collisions link1="${modified_prefix}fr3_leftfinger"  link2="${modified_prefix}d435i" reason="Default"/>
-        <disable_collisions link1="${modified_prefix}fr3_rightfinger" link2="${modified_prefix}d435i" reason="Default"/>
+        <xacro:if value="$(arg use_d435i)">
+            <disable_collisions link1="${modified_prefix}fr3_hand"        link2="${modified_prefix}d435i_link" reason="Default"/>
+            <disable_collisions link1="${modified_prefix}fr3_leftfinger"  link2="${modified_prefix}d435i_link" reason="Default"/>
+            <disable_collisions link1="${modified_prefix}fr3_rightfinger" link2="${modified_prefix}d435i_link" reason="Default"/>
+        </xacro:if>
     </xacro:if>
 
     <!-- hand - arm -->
@@ -230,7 +232,8 @@
                            hand="$(arg hand)"
                            ee_id="franka_hand"
                            no_prefix="false"
-                           arm_prefix="${modified_prefix}">
+                           arm_prefix="${modified_prefix}"
+                           base_link="base_link">
     </xacro:franka_arm_srdf>
 
     <xacro:if value="$(arg with_sc)">

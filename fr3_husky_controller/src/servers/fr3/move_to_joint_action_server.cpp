@@ -106,15 +106,19 @@ MoveToJoint::MoveToJoint(const std::string& name, const NodePtr& node,
             auto pc = std::make_shared<rclcpp::SyncParametersClient>(moveit_node_, "move_group");
             if (pc->wait_for_service(std::chrono::seconds(5)))
             {
-                const std::vector<std::string> param_names{
+                std::vector<std::string> param_names{
                     "robot_description", "robot_description_semantic"};
-                for (const auto& pname : param_names)
+                const auto nested = pc->list_parameters(
+                    {"robot_description_kinematics", "robot_description_planning"}, 10);
+                param_names.insert(param_names.end(), nested.names.begin(), nested.names.end());
+
+                const auto values = pc->get_parameters(param_names);
+                for (std::size_t i = 0; i < param_names.size() && i < values.size(); ++i)
                 {
-                    if (moveit_node_->has_parameter(pname)) continue;
-                    auto vals = pc->get_parameters({pname});
-                    if (!vals.empty() &&
-                        vals[0].get_type() != rclcpp::ParameterType::PARAMETER_NOT_SET)
-                        moveit_node_->declare_parameter(pname, vals[0].get_parameter_value());
+                    if (moveit_node_->has_parameter(param_names[i])) continue;
+                    if (values[i].get_type() != rclcpp::ParameterType::PARAMETER_NOT_SET)
+                        moveit_node_->declare_parameter(
+                            param_names[i], values[i].get_parameter_value());
                 }
                 params_ok = moveit_node_->has_parameter("robot_description_semantic");
             }

@@ -247,9 +247,10 @@ def _launch_setup(context, *args, **kwargs):
         if is_dual:
             urdf_mg_path = os.path.join(pkg_desc, 'robots', 'dual_fr3.urdf.xacro')
             srdf_path    = os.path.join(pkg_desc, 'robots', 'dual_fr3.srdf.xacro')
-            urdf_mg_map  = {'ros2_control': 'false', 'with_sc': 'false', 'fix_finger': 'false',
-                            'hand': load_gripper, 'mobile': load_mobile}
-            srdf_map     = {'hand': load_gripper, 'mobile': load_mobile}
+            model_map    = {'with_sc': 'false', 'hand': load_gripper, 'mobile': load_mobile,
+                            'use_azure': load_azure, 'use_d435i': load_d435i}
+            urdf_mg_map  = {**model_map, 'ros2_control': 'false', 'fix_finger': 'false'}
+            srdf_map     = model_map
             cfg_sub      = 'dual'
             ctrl_yaml    = os.path.join('config', 'dual', 'dual_fr3_controllers.yaml')
             jsp_src      = ['dual_fr3/joint_states']
@@ -262,9 +263,11 @@ def _launch_setup(context, *args, **kwargs):
             robot_side   = robot_sides[0]
             urdf_mg_path = os.path.join(pkg_desc, 'robots', 'single_fr3.urdf.xacro')
             srdf_path    = os.path.join(pkg_desc, 'robots', 'single_fr3.srdf.xacro')
-            urdf_mg_map  = {'ros2_control': 'false', 'with_sc': 'false', 'fix_finger': 'false',
-                            'side': robot_side, 'hand': load_gripper, 'mobile': load_mobile}
-            srdf_map     = {'side': robot_side, 'hand': load_gripper, 'mobile': load_mobile}
+            model_map    = {'side': robot_side, 'with_sc': 'false', 'hand': load_gripper,
+                            'mobile': load_mobile, 'use_azure': load_azure,
+                            'use_d435i': load_d435i}
+            urdf_mg_map  = {**model_map, 'ros2_control': 'false', 'fix_finger': 'false'}
+            srdf_map     = model_map
             cfg_sub      = robot_side
             ctrl_yaml    = os.path.join('config', robot_side, 'single_fr3_controllers.yaml')
             jsp_src      = [f'{robot_side}_fr3/joint_states']
@@ -304,7 +307,8 @@ def _launch_setup(context, *args, **kwargs):
                 parameters=[
                     {'robot_description': mg_robot_desc},
                     {'robot_description_semantic': mg_srdf},
-                    kinematics,
+                    {'robot_description_kinematics': kinematics},
+                    joint_limits,
                     ompl_cfg,
                     {'moveit_manage_controllers': False,
                      'trajectory_execution.allowed_execution_duration_scaling': 1.2,
