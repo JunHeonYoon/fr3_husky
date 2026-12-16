@@ -1,0 +1,22 @@
+builtin_interfaces/Time stamp
+string controller_name
+string[] joint_names
+uint32 sample_count
+uint64 cumulative_samples_dropped
+builtin_interfaces/Time[] sample_stamp
+uint64[] simulation_cycle_id
+uint64[] monotonic_time_ns
+uint64[] command_cycle_id
+uint64[] command_monotonic_time_ns
+uint64[] command_age_ns
+uint64[] dropped_command_count
+bool[] command_valid
+bool[] new_command_received
+bool[] command_stale
+# Numeric state arrays are sample-major.
+float64[] position
+float64[] velocity
+float64[] measured_effort
+float64[] commanded_effort
+float64[] external_effort
+float64[] applied_effort
