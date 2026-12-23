@@ -1,6 +1,7 @@
 #include "fr3_husky_controller/fr3_husky_action_controller.hpp"
 
 #include <time.h>
+#include <filesystem>
 #include <unordered_set>
 #include <yaml-cpp/yaml.h>
 #include <controller_manager_msgs/srv/list_hardware_interfaces.hpp>
@@ -361,6 +362,23 @@ CallbackReturn FR3HuskyActionController::on_configure(const rclcpp_lifecycle::St
             clients.homing = rclcpp_action::create_client<franka_msgs::action::Homing>(get_node(), prefix + "/homing");
             model_updater_->gripper_clients_[name] = std::move(clients);
             LOGI(get_node(), "Gripper action clients created for '%s' (prefix: %s)", name.c_str(), prefix.c_str());
+        }
+    }
+
+    // Backup CBF: loaded here because the first load calibrates its margin coefficients (minutes) and writes the file
+    const std::string & backup_cbf_file = params_.dyros_robot_controller.backup_cbf.param_file;
+    model_updater_->has_backup_cbf_ = false;
+    if (!backup_cbf_file.empty())
+    {
+        try
+        {
+            const std::filesystem::path share = ament_index_cpp::get_package_share_directory("fr3_husky_controller");
+            model_updater_->robot_controller_->moma.loadBackupCBFParam((share / backup_cbf_file).string());
+            model_updater_->has_backup_cbf_ = true;
+        }
+        catch (const std::exception & e)
+        {
+            LOGE(get_node(), "Failed to load the backup CBF from '%s': %s", backup_cbf_file.c_str(), e.what());
         }
     }
 
@@ -1117,6 +1135,11 @@ bool FR3HuskyActionController::loadDRCGains(
     robot_controller->moma.setQPIDGain(qpid_tracking, qpid_vel_damping, qpid_acc_damping);
     robot_controller->moma.setHQPIKGain(qpik_tracking, qpik_vel_damping, qpik_acc_damping);
     robot_controller->moma.setHQPIDGain(qpid_tracking, qpid_vel_damping, qpid_acc_damping);
+
+    // Backup CBF: the weights of QPID
+    const auto & backup_cbf = params_.dyros_robot_controller.backup_cbf;
+    robot_controller->moma.setBackupCBFGain(qpid_tracking, qpid_vel_damping, qpid_acc_damping);
+    robot_controller->moma.setBackupCBFThread(static_cast<int>(backup_cbf.thread_cpu), backup_cbf.thread_realtime);
     return true;
 }
 }  // namespace fr3_husky_controller

@@ -287,6 +287,10 @@
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001,
                             0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
               mobile: [0.0008, 0.0008, 0.0002]
+        backup_cbf:
+          param_file: config/backup_cbf/dual_fr3_husky_whole_body.yaml
+          thread_cpu: -1
+          thread_realtime: false
         QPID_weight:
           tracking:
             weights: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0]

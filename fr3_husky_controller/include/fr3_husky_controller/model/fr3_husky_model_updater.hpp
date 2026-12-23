@@ -61,6 +61,7 @@ class FR3HuskyModelUpdater final : public ModelUpdaterBase
     public:
         std::shared_ptr<drc::MobileManipulator::RobotData> robot_data_;
         std::shared_ptr<drc::MobileManipulator::RobotController> robot_controller_;
+        bool has_backup_cbf_{false}; // the backup CBF of moma is loaded
 
         std::map<std::string, Eigen::Affine3d>  T_mobibase2manibase_; // basefootprint -> fr3_link0
         std::map<std::string, int> mani_joint_q_idx_; // starting index of manipulator q joint

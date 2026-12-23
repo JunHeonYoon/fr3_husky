@@ -93,10 +93,10 @@ ViveTracker::ViveTracker(const std::string& name, const NodePtr& node, ModelUpda
 
 bool ViveTracker::acceptGoal(const ActionT::Goal& goal)
 {
-    if (goal.control_mode < 0 || goal.control_mode > 3)
+    if (goal.control_mode < 0 || goal.control_mode > 5)
     {
         RCLCPP_WARN(node_->get_logger(),
-                                         "[%s] Reject action: mode must be 0 to 3 (0: CLIK, 1: OSF, 2: QPIK, 3: QPID). The mode from action goal is %d.",
+                                         "[%s] Reject action: mode must be 0 to 5 (0: CLIK, 1: OSF, 2: QPIK, 3: QPID, 4: Backup CBF (multi-rate), 5: Backup CBF (single-rate)). The mode from action goal is %d.",
                                          name_.c_str(),
                                          static_cast<int>(goal.control_mode));
         return false;
@@ -111,11 +111,23 @@ bool ViveTracker::acceptGoal(const ActionT::Goal& goal)
         return false;
     }
 
-    if(goal.teleop_mode != 0 && !model_updater_.HasEffortCommandInterface() && (goal.control_mode == 1 || goal.control_mode == 3))
+    if(goal.teleop_mode != 0 && !model_updater_.HasEffortCommandInterface() && (goal.control_mode == 1 || goal.control_mode == 3 || goal.control_mode >= 4))
     {
         RCLCPP_WARN(node_->get_logger(),
-                    "[%s] Reject action: 1: OSF, 3: QPID can be activated only for Effort Command.",
+                    "[%s] Reject action: 1: OSF, 3: QPID, 4/5: Backup CBF can be activated only for Effort Command.",
                     name_.c_str());
+        return false;
+    }
+
+    if(goal.control_mode >= 4 && goal.teleop_mode == 1)
+    {
+        RCLCPP_WARN(node_->get_logger(), "[%s] Reject action: 4/5: Backup CBF is not available in teleop_mode 1 (Arm).", name_.c_str());
+        return false;
+    }
+
+    if(goal.control_mode >= 4 && !fr3_husky_model_updater_.has_backup_cbf_)
+    {
+        RCLCPP_WARN(node_->get_logger(), "[%s] Reject action: the backup CBF is not loaded.", name_.c_str());
         return false;
     }
 
@@ -194,6 +206,9 @@ void ViveTracker::onStart()
     T_world2mobi_base_init_ = T_world2mobi_base_;
 
     fr3_husky_model_updater_.q_total_init_ = fr3_husky_model_updater_.q_total_;
+
+    // The backup CBF integrates its wheel velocity command, starting from the measured wheel velocity
+    if(control_mode_ >= 4) fr3_husky_model_updater_.wheel_vel_desired_ = fr3_husky_model_updater_.wheel_vel_;
     
     waiting_for_jtc_.store(false, std::memory_order_relaxed);
 
@@ -688,6 +703,21 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
                                                               fr3_husky_model_updater_.dt_ * wheel_acc_desired;
                 break;
             }
+            case 4: // Backup CBF (multi-rate)
+            case 5: // Backup CBF (single-rate)
+            {
+                const auto type = control_mode_ == 4 ? drc::MobileManipulator::BackupCBFType::MULTI_RATE
+                                                     : drc::MobileManipulator::BackupCBFType::SINGLE_RATE;
+                // false: the backup policy's input was applied; the outputs are valid commands
+                is_qp_solved_wb = fr3_husky_model_updater_.robot_controller_->moma.BackupCBFStep(ee_data_,
+                                                                                                 type,
+                                                                                                 wheel_acc_desired,
+                                                                                                 fr3_husky_model_updater_.torque_desired_total_,
+                                                                                                 time_verbose_wb);
+                // integrate the previous wheel velocity command, not the measured wheel velocity
+                fr3_husky_model_updater_.wheel_vel_desired_ += fr3_husky_model_updater_.dt_ * wheel_acc_desired;
+                break;
+            }
         }
         is_qp_solved = is_qp_solved_wb;
         time_verbose = time_verbose_wb;
@@ -885,6 +915,21 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
                 fr3_husky_model_updater_.wheel_vel_desired_ =
                     fr3_husky_model_updater_.wheel_vel_ +
                     fr3_husky_model_updater_.dt_ * wheel_acc_desired;
+                break;
+            }
+            case 4: // Backup CBF (multi-rate)
+            case 5: // Backup CBF (single-rate)
+            {
+                const auto type = control_mode_ == 4 ? drc::MobileManipulator::BackupCBFType::MULTI_RATE
+                                                     : drc::MobileManipulator::BackupCBFType::SINGLE_RATE;
+                // false: the backup policy's input was applied; the outputs are valid commands
+                is_qp_solved_dual = fr3_husky_model_updater_.robot_controller_->moma.BackupCBFStep(ee_data_,
+                                                                                                   type,
+                                                                                                   wheel_acc_desired,
+                                                                                                   fr3_husky_model_updater_.torque_desired_total_,
+                                                                                                   time_verbose_dual);
+                // integrate the previous wheel velocity command, not the measured wheel velocity
+                fr3_husky_model_updater_.wheel_vel_desired_ += fr3_husky_model_updater_.dt_ * wheel_acc_desired;
                 break;
             }
         }

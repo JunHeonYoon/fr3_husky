@@ -1,0 +1,8 @@
+# Parameters of the backup CBF (RobotController::loadBackupCBFParam)
+
+N: 28            # number of backup time instances: N_max of MULTI_RATE, N of SINGLE_RATE
+rho: 0.858627    # radius of the reuse region R(x_r) of MULTI_RATE
+task_links: [left_fr3_hand_tcp, right_fr3_hand_tcp]   # links whose manipulability is constrained
+
+# The calibrated coefficients of the margins are written here when the file is loaded without them or for another robot
+# (minutes); the file must be writable.

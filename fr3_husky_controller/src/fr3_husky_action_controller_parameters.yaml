@@ -208,6 +208,25 @@ fr3_husky_action_controller:
               default_value: [0.00008, 0.00008, 0.00002],
               description: "Weight for damping mobile base acceleration [v_x, v_y, w] (size must be 3)"
             }
+    backup_cbf:
+      param_file: {
+          type: string,
+          default_value: "",
+          description: "Parameter file of the whole-body backup CBF, absolute or relative to the package share directory (empty: not loaded)",
+          read_only: true
+        }
+      thread_cpu: {
+          type: int,
+          default_value: -1,
+          description: "CPU to which the backup CBF's thread is pinned (negative: not pinned)",
+          read_only: true
+        }
+      thread_realtime: {
+          type: bool,
+          default_value: false,
+          description: "Run the backup CBF's thread with SCHED_FIFO",
+          read_only: true
+        }
     QPID_weight:
       tracking:
         weights: {

@@ -106,7 +106,7 @@ private:
     Eigen::Affine3d T_world2mobi_base_init_;            // world to mobile base
 
     // action goal data
-    int control_mode_;                     // 0: CLIK, 1: OSF, 2:QPIK, 3:QPID
+    int control_mode_;                     // 0: CLIK, 1: OSF, 2:QPIK, 3:QPID, 4: Backup CBF (multi-rate), 5: Backup CBF (single-rate)
     int teleop_mode_;                      // 0: Base, 1: Arm, 2: Wholebody, 3:Dual
     std::string left_controller_ee_name_;  // EE name for tracking left vive controller
     std::string right_controller_ee_name_; // EE name for tracking right vive controller
