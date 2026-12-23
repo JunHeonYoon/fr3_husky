@@ -114,20 +114,20 @@
           joint:
             velocity:
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
-              mobile: [0.1, 0.1]
+              mobile: [8.0, 8.0, 2.0]
             acceleration:
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
-              mobile: [0.00001, 0.00001]
+              mobile: [0.0008, 0.0008, 0.0002]
         QPID_weight:
           tracking:
             weights: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0]
           joint:
             velocity:
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
-              mobile: [0.000001, 0.000001]
+              mobile: [1000000.0, 1000000.0, 1000000.0]
             acceleration:
               manipulator: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
-              mobile: [0.001, 0.001]
+              mobile: [20.0, 20.0, 20.0]
 
   right_fr3_husky_action_controller:
     ros__parameters:
@@ -193,20 +193,20 @@
           joint:
             velocity:
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
-              mobile: [0.1, 0.1]
+              mobile: [8.0, 8.0, 2.0]
             acceleration:
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
-              mobile: [0.00001, 0.00001]
+              mobile: [0.0008, 0.0008, 0.0002]
         QPID_weight:
           tracking:
             weights: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0]
           joint:
             velocity:
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
-              mobile: [0.000001, 0.000001]
+              mobile: [1000000.0, 1000000.0, 1000000.0]
             acceleration:
               manipulator: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
-              mobile: [0.001, 0.001]
+              mobile: [20.0, 20.0, 20.0]
 
   dual_fr3_husky_action_controller:
     ros__parameters:
@@ -282,11 +282,11 @@
             velocity:
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
                             0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
-              mobile: [0.1, 0.1]
+              mobile: [8.0, 8.0, 2.0]
             acceleration:
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001,
                             0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
-              mobile: [0.00001, 0.00001]
+              mobile: [0.0008, 0.0008, 0.0002]
         QPID_weight:
           tracking:
             weights: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0]
@@ -294,11 +294,11 @@
             velocity:
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
                             0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
-              mobile: [0.000001, 0.000001]
+              mobile: [1000000.0, 1000000.0, 1000000.0]
             acceleration:
               manipulator: [0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5,
                             0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 0.5]
-              mobile: [0.001, 0.001]
+              mobile: [20.0, 20.0, 20.0]
 
   left_test_fr3_husky_controller:
     ros__parameters:
