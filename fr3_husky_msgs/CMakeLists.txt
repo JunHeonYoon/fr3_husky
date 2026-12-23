@@ -7,11 +7,17 @@ find_package(geometry_msgs REQUIRED)
 find_package(builtin_interfaces REQUIRED)
 
 rosidl_generate_interfaces(${PROJECT_NAME}
+  "action/JointExcitation.action"
+  "msg/DigitalTwinCommand.msg"
+  "msg/DigitalTwinCommandBatch.msg"
+  "msg/DigitalTwinStateBatch.msg"
+  "msg/DigitalTwinSynchronization.msg"
     "action/GravityCompensation.action"
     "action/OmegaHaptic.action"
     "action/MoveToJoint.action"
     "action/ViveTracker.action"
     "action/MobileMove.action"
+  DEPENDENCIES builtin_interfaces
 )
 
 
