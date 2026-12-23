@@ -291,6 +291,12 @@
           param_file: config/backup_cbf/dual_fr3_husky_whole_body.yaml
           thread_cpu: -1
           thread_realtime: false
+        nric:
+          kr: 30.0
+          kp: 25.0
+          ki: 20.0
+          inertia_floor: 0.1
+          reset_error: 0.05
         QPID_weight:
           tracking:
             weights: [10.0, 10.0, 10.0, 1.0, 1.0, 1.0]

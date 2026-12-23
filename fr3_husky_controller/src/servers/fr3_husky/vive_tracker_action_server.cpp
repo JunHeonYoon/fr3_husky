@@ -209,6 +209,9 @@ void ViveTracker::onStart()
 
     // The backup CBF integrates its wheel velocity command, starting from the measured wheel velocity
     if(control_mode_ >= 4) fr3_husky_model_updater_.wheel_vel_desired_ = fr3_husky_model_updater_.wheel_vel_;
+
+    // The NRIC starts from the measured state
+    fr3_husky_model_updater_.robot_controller_->moma.resetNRIC();
     
     waiting_for_jtc_.store(false, std::memory_order_relaxed);
 
@@ -719,6 +722,9 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
                 break;
             }
         }
+        // NRIC on the arm torque of QPID and the backup CBF; comment out the next line to apply the torque as it is
+        if(control_mode_ >= 3) fr3_husky_model_updater_.robot_controller_->moma.NRIC(fr3_husky_model_updater_.torque_desired_total_, wheel_acc_desired, fr3_husky_model_updater_.torque_desired_total_);
+
         is_qp_solved = is_qp_solved_wb;
         time_verbose = time_verbose_wb;
     }
@@ -933,6 +939,9 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
                 break;
             }
         }
+
+        // NRIC on the arm torque of the backup CBF (HQPID does not act on the nominal state of the NRIC); comment out the next line to apply the torque as it is
+        if(control_mode_ >= 4) fr3_husky_model_updater_.robot_controller_->moma.NRIC(fr3_husky_model_updater_.torque_desired_total_, wheel_acc_desired, fr3_husky_model_updater_.torque_desired_total_);
 
         is_qp_solved = is_qp_solved_dual;
         time_verbose = time_verbose_dual;

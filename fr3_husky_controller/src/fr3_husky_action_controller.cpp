@@ -1140,6 +1140,10 @@ bool FR3HuskyActionController::loadDRCGains(
     const auto & backup_cbf = params_.dyros_robot_controller.backup_cbf;
     robot_controller->moma.setBackupCBFGain(qpid_tracking, qpid_vel_damping, qpid_acc_damping);
     robot_controller->moma.setBackupCBFThread(static_cast<int>(backup_cbf.thread_cpu), backup_cbf.thread_realtime);
+
+    // NRIC
+    const auto & nric = params_.dyros_robot_controller.nric;
+    robot_controller->moma.loadNRICParam(nric.kr, nric.kp, nric.ki, nric.inertia_floor, nric.reset_error);
     return true;
 }
 }  // namespace fr3_husky_controller
