@@ -194,8 +194,8 @@ fr3_husky_action_controller:
             }
           mobile: {
               type: double_array,
-              default_value: [0.1, 0.1],
-              description: "Weight for mobile wheel velocity null-space tracking (size must be mobile_dof)"
+              default_value: [8.0, 8.0, 2.0],
+              description: "Weight for mobile base velocity [v_x, v_y, w] null-space tracking (size must be 3)"
             }
         acceleration:
           manipulator: {
@@ -205,8 +205,8 @@ fr3_husky_action_controller:
             }
           mobile: {
               type: double_array,
-              default_value: [0.000001, 0.000001],
-              description: "Weight for damping mobile wheel acceleration (size must be mobile_dof)"
+              default_value: [0.00008, 0.00008, 0.00002],
+              description: "Weight for damping mobile base acceleration [v_x, v_y, w] (size must be 3)"
             }
     QPID_weight:
       tracking:
@@ -224,8 +224,8 @@ fr3_husky_action_controller:
             }
           mobile: {
               type: double_array,
-              default_value: [0.1, 0.1],
-              description: "Weight for damping mobile wheel velocity (size must be mobile_dof)"
+              default_value: [1000000.0, 1000000.0, 1000000.0],
+              description: "Weight for damping mobile base velocity [v_x, v_y, w] (size must be 3)"
             }
         acceleration:
           manipulator: {
@@ -235,6 +235,6 @@ fr3_husky_action_controller:
             }
           mobile: {
               type: double_array,
-              default_value: [0.5, 0.5],
-              description: "Weight for damping mobile wheel acceleration (size must be mobile_dof)"
+              default_value: [20.0, 20.0, 20.0],
+              description: "Weight for damping mobile base acceleration [v_x, v_y, w] (size must be 3)"
             }
