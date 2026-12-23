@@ -214,6 +214,7 @@ CallbackReturn FR3ActionController::on_configure(const rclcpp_lifecycle::State& 
     try
     {
         robot_data = std::make_shared<drc::Manipulator::RobotData>(dt_, urdf_xml, srdf_xml, description_pkg, true);
+        robot_data->setEffortLimitWithoutGravity(true); // the torque command is sent without the gravity torque
         
         LOGI(get_node(), robot_data->getVerbose().c_str());
     }
