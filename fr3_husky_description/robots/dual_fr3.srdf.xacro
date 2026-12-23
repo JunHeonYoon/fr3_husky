@@ -1,5 +1,5 @@
 <?xml version='1.0' encoding='utf-8'?>
-<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="fr3">
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="dual_fr3">
 
     <xacro:include filename="$(find franka_description)/robots/common/franka_arm.srdf.xacro"/>
     <xacro:include filename="$(find fr3_husky_description)/robots/husky_base.srdf.xacro"/>
@@ -40,9 +40,11 @@
 
     <!-- left hand - left d435i-->
     <xacro:if value="$(arg hand)">
-        <disable_collisions link1="left_fr3_hand"        link2="left_d435i_link" reason="Default"/>
-        <disable_collisions link1="left_fr3_leftfinger"  link2="left_d435i_link" reason="Default"/>
-        <disable_collisions link1="left_fr3_rightfinger" link2="left_d435i_link" reason="Default"/>
+        <xacro:if value="$(arg use_d435i)">
+            <disable_collisions link1="left_fr3_hand"        link2="left_d435i_link" reason="Default"/>
+            <disable_collisions link1="left_fr3_leftfinger"  link2="left_d435i_link" reason="Default"/>
+            <disable_collisions link1="left_fr3_rightfinger" link2="left_d435i_link" reason="Default"/>
+        </xacro:if>
     </xacro:if>
 
     <!-- left hand - left arm -->
@@ -389,7 +391,9 @@
                            hand="$(arg hand)"
                            ee_id="franka_hand"
                            no_prefix="false"
-                           arm_prefix="left_">
+                           arm_prefix="left_"
+                           base_link="base_link"
+                           add_virtual_joint="true">
     </xacro:franka_arm_srdf>
 
     <xacro:if value="$(arg with_sc)">
@@ -1068,9 +1072,11 @@
 
     <!-- right hand - right d435i -->
     <xacro:if value="$(arg hand)">
-        <disable_collisions link1="right_fr3_hand"        link2="right_d435i_link" reason="Default"/>
-        <disable_collisions link1="right_fr3_leftfinger"  link2="right_d435i_link" reason="Default"/>
-        <disable_collisions link1="right_fr3_rightfinger" link2="right_d435i_link" reason="Default"/>
+        <xacro:if value="$(arg use_d435i)">
+            <disable_collisions link1="right_fr3_hand"        link2="right_d435i_link" reason="Default"/>
+            <disable_collisions link1="right_fr3_leftfinger"  link2="right_d435i_link" reason="Default"/>
+            <disable_collisions link1="right_fr3_rightfinger" link2="right_d435i_link" reason="Default"/>
+        </xacro:if>
     </xacro:if>
 
     <!-- right hand - base-->
@@ -1171,7 +1177,9 @@
                            hand="$(arg hand)"
                            ee_id="franka_hand"
                            no_prefix="false"
-                           arm_prefix="right_">
+                           arm_prefix="right_"
+                           base_link="base_link"
+                           add_virtual_joint="false">
     </xacro:franka_arm_srdf>
 
     <xacro:if value="$(arg with_sc)">
