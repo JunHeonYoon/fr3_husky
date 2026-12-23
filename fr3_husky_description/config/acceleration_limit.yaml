@@ -1,0 +1,22 @@
+# Joint acceleration limits [rad/s^2] of the FR3, without the arm prefix (left_ / right_)
+fr3_joint1:
+  lower: -10.0
+  upper: 10.0
+fr3_joint2:
+  lower: -10.0
+  upper: 10.0
+fr3_joint3:
+  lower: -10.0
+  upper: 10.0
+fr3_joint4:
+  lower: -10.0
+  upper: 10.0
+fr3_joint5:
+  lower: -10.0
+  upper: 10.0
+fr3_joint6:
+  lower: -10.0
+  upper: 10.0
+fr3_joint7:
+  lower: -10.0
+  upper: 10.0

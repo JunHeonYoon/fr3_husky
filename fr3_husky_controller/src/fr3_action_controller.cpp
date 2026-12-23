@@ -1,5 +1,7 @@
 #include "fr3_husky_controller/fr3_action_controller.hpp"
 
+#include <yaml-cpp/yaml.h>
+
 namespace fr3_husky_controller 
 {
 controller_interface::InterfaceConfiguration FR3ActionController::state_interface_configuration() const 
@@ -222,6 +224,25 @@ CallbackReturn FR3ActionController::on_configure(const rclcpp_lifecycle::State& 
     {
         LOGE(get_node(), "Failed to initialize RobotData: %s", e.what());
         return CallbackReturn::ERROR;
+    }
+
+    // Acceleration limits of the FR3 joints (temporary: a URDF of version 1.0 does not carry them)
+    try
+    {
+        const YAML::Node acc_limit = YAML::LoadFile(description_pkg + "/config/acceleration_limit.yaml");
+        std::vector<std::tuple<std::string, double, double>> joint_acc_limits;
+        for (const auto & name : params_.robot_name) // left, right or both
+        {
+            for (const auto & joint : acc_limit) // fr3_joint1 ... fr3_joint7
+            {
+                joint_acc_limits.emplace_back(name + "_" + joint.first.as<std::string>(), joint.second["lower"].as<double>(), joint.second["upper"].as<double>());
+            }
+        }
+        robot_data->setJointAccelerationLimit(joint_acc_limits);
+    }
+    catch (const YAML::Exception & e)
+    {
+        LOGW(get_node(), "The joint acceleration limits are not set: %s", e.what());
     }
 
     std::shared_ptr<drc::Manipulator::RobotController> robot_controller = std::make_shared<drc::Manipulator::RobotController>(robot_data);
