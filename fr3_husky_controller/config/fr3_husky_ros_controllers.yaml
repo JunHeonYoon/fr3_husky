@@ -120,7 +120,7 @@
               mobile: [0.0008, 0.0008, 0.0002]
         QPID_weight:
           tracking:
-            weights: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0]
+            weights: [10.0, 10.0, 10.0, 1.0, 1.0, 1.0]
           joint:
             velocity:
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
@@ -199,7 +199,7 @@
               mobile: [0.0008, 0.0008, 0.0002]
         QPID_weight:
           tracking:
-            weights: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0]
+            weights: [10.0, 10.0, 10.0, 1.0, 1.0, 1.0]
           joint:
             velocity:
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
@@ -293,7 +293,7 @@
           thread_realtime: false
         QPID_weight:
           tracking:
-            weights: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0]
+            weights: [10.0, 10.0, 10.0, 1.0, 1.0, 1.0]
           joint:
             velocity:
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,
