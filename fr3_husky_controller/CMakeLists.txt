@@ -87,6 +87,7 @@ add_library(${PROJECT_NAME} SHARED
 
     src/fr3_action_controller.cpp
     src/fr3_husky_action_controller.cpp
+    src/digital_twin_controller.cpp
 
     src/servers/action_server_base.cpp  
     src/servers/idle_control.cpp
