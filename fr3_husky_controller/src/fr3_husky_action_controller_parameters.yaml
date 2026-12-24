@@ -212,7 +212,7 @@ fr3_husky_action_controller:
       param_file: {
           type: string,
           default_value: "",
-          description: "Parameter file of the whole-body backup CBF, absolute or relative to the package share directory (empty: not loaded)",
+          description: "Parameter file of the backup CBF, absolute or relative to the package share directory (empty: not loaded)",
           read_only: true
         }
       thread_cpu: {

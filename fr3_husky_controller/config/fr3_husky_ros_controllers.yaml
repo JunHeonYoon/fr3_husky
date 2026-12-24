@@ -119,7 +119,7 @@
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
               mobile: [0.0008, 0.0008, 0.0002]
         backup_cbf:
-          param_file: config/backup_cbf/left_fr3_husky_whole_body.yaml
+          param_file: config/backup_cbf/left_fr3_husky.yaml
           thread_cpu: -1
           thread_realtime: false
         nric:
@@ -208,7 +208,7 @@
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
               mobile: [0.0008, 0.0008, 0.0002]
         backup_cbf:
-          param_file: config/backup_cbf/right_fr3_husky_whole_body.yaml
+          param_file: config/backup_cbf/right_fr3_husky.yaml
           thread_cpu: -1
           thread_realtime: false
         nric:
@@ -308,7 +308,7 @@
                             0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
               mobile: [0.0008, 0.0008, 0.0002]
         backup_cbf:
-          param_file: config/backup_cbf/dual_fr3_husky_whole_body.yaml
+          param_file: config/backup_cbf/dual_fr3_husky.yaml
           thread_cpu: -1
           thread_realtime: false
         nric:
