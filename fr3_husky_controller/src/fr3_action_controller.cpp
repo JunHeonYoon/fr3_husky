@@ -287,23 +287,41 @@ CallbackReturn FR3ActionController::on_configure(const rclcpp_lifecycle::State& 
         }
     }
 
-    // Backup CBF: loaded here because the first load calibrates its margin coefficients (minutes) and writes the file
-    const std::string & backup_cbf_file = has_mobile ? params_.dyros_robot_controller.backup_cbf.param_file_husky_base
-                                                     : params_.dyros_robot_controller.backup_cbf.param_file_box_base;
+    // Backup CBF: set here because a calibration takes minutes; the parameters are those of the base in use
     model_updater_->has_backup_cbf_ = false;
-    if (!backup_cbf_file.empty())
+    const auto set_backup_cbf = [this](const auto & backup_cbf)
     {
+        if (backup_cbf.N <= 0) return;
+        const auto coeff = [](const auto & c) { return drc::Manipulator::BackupCBFCoeff{c.c_disc, c.c_reuse_1, c.c_reuse_2, c.L_w}; };
+        drc::Manipulator::BackupCBFParam param;
+        param.N              = static_cast<int>(backup_cbf.N);
+        param.rho            = backup_cbf.rho;
+        param.task_links     = backup_cbf.task_links;
+        param.joint_position = coeff(backup_cbf.joint_position);
+        param.joint_velocity = coeff(backup_cbf.joint_velocity);
+        param.manipulability = coeff(backup_cbf.manipulability);
+        param.self_collision = coeff(backup_cbf.self_collision);
         try
         {
-            const std::filesystem::path share = ament_index_cpp::get_package_share_directory("fr3_husky_controller");
-            model_updater_->robot_controller_->loadBackupCBFParam((share / backup_cbf_file).string());
+            if (params_.dyros_robot_controller.backup_cbf.calibrate)
+            {
+                if (!calibrated_backup_cbf_param_)
+                {
+                    calibrated_backup_cbf_param_ = model_updater_->robot_controller_->calibrateBackupCBFParam(param);
+                    LOGW(get_node(), "The backup CBF is calibrated: copy the printed parameters to the controller yaml and set backup_cbf.calibrate to false");
+                }
+                param = *calibrated_backup_cbf_param_;
+            }
+            model_updater_->robot_controller_->setBackupCBFParam(param);
             model_updater_->has_backup_cbf_ = true;
         }
         catch (const std::exception & e)
         {
-            LOGE(get_node(), "Failed to load the backup CBF from '%s': %s", backup_cbf_file.c_str(), e.what());
+            LOGE(get_node(), "Failed to set the backup CBF: %s", e.what());
         }
-    }
+    };
+    if (has_mobile) set_backup_cbf(params_.dyros_robot_controller.backup_cbf.husky_base);
+    else            set_backup_cbf(params_.dyros_robot_controller.backup_cbf.box_base);
 
     action_servers_ = servers::ActionServerManager::createAllFR3(get_node(), *model_updater_);
     active_server_.reset();

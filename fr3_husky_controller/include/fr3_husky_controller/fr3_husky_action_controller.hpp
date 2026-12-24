@@ -5,6 +5,7 @@
 #include <array>
 #include <atomic>
 #include <memory>
+#include <optional>
 #include <mutex>
 #include <cassert>
 #include <cmath>
@@ -149,6 +150,7 @@ class FR3HuskyActionController : public controller_interface::ControllerInterfac
         // ========================================================================
         std::shared_ptr<ParamListener> param_listener_;
         Params params_;
+        std::optional<drc::MobileManipulator::BackupCBFParam> calibrated_backup_cbf_param_; // kept: the controller can be configured again
         size_t manipulator_dof_{0};
 
         // ========================================================================

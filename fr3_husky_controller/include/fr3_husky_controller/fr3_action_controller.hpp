@@ -4,6 +4,7 @@
 #include <chrono>
 #include <array>
 #include <memory>
+#include <optional>
 #include <mutex>
 #include <cassert>
 #include <cmath>
@@ -122,6 +123,7 @@ class FR3ActionController : public controller_interface::ControllerInterface
         // ========================================================================
         std::shared_ptr<ParamListener> param_listener_;
         Params params_;
+        std::optional<drc::Manipulator::BackupCBFParam> calibrated_backup_cbf_param_; // kept: the controller can be configured again
         size_t manipulator_dof_{0};
 
         // ========================================================================

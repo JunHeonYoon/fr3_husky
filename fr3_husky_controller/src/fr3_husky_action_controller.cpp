@@ -365,20 +365,39 @@ CallbackReturn FR3HuskyActionController::on_configure(const rclcpp_lifecycle::St
         }
     }
 
-    // Backup CBF: loaded here because the first load calibrates its margin coefficients (minutes) and writes the file
-    const std::string & backup_cbf_file = params_.dyros_robot_controller.backup_cbf.param_file;
+    // Backup CBF: set here because a calibration takes minutes
+    const auto & backup_cbf = params_.dyros_robot_controller.backup_cbf;
     model_updater_->has_backup_cbf_ = false;
-    if (!backup_cbf_file.empty())
+    if (backup_cbf.N > 0)
     {
+        const auto coeff = [](const auto & c) { return drc::MobileManipulator::BackupCBFCoeff{c.c_disc, c.c_reuse_1, c.c_reuse_2, c.L_w}; };
+        drc::MobileManipulator::BackupCBFParam param;
+        param.N              = static_cast<int>(backup_cbf.N);
+        param.rho            = backup_cbf.rho;
+        param.task_links     = backup_cbf.task_links;
+        param.joint_position = coeff(backup_cbf.joint_position);
+        param.joint_velocity = coeff(backup_cbf.joint_velocity);
+        param.manipulability = coeff(backup_cbf.manipulability);
+        param.self_collision = coeff(backup_cbf.self_collision);
+        param.base_position  = coeff(backup_cbf.base_position);
+        param.base_velocity  = coeff(backup_cbf.base_velocity);
         try
         {
-            const std::filesystem::path share = ament_index_cpp::get_package_share_directory("fr3_husky_controller");
-            model_updater_->robot_controller_->moma.loadBackupCBFParam((share / backup_cbf_file).string());
+            if (backup_cbf.calibrate)
+            {
+                if (!calibrated_backup_cbf_param_)
+                {
+                    calibrated_backup_cbf_param_ = model_updater_->robot_controller_->moma.calibrateBackupCBFParam(param);
+                    LOGW(get_node(), "The backup CBF is calibrated: copy the printed parameters to the controller yaml and set backup_cbf.calibrate to false");
+                }
+                param = *calibrated_backup_cbf_param_;
+            }
+            model_updater_->robot_controller_->moma.setBackupCBFParam(param);
             model_updater_->has_backup_cbf_ = true;
         }
         catch (const std::exception & e)
         {
-            LOGE(get_node(), "Failed to load the backup CBF from '%s': %s", backup_cbf_file.c_str(), e.what());
+            LOGE(get_node(), "Failed to set the backup CBF: %s", e.what());
         }
     }
 

@@ -119,7 +119,40 @@
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
               mobile: [0.0008, 0.0008, 0.0002]
         backup_cbf:
-          param_file: config/backup_cbf/left_fr3_husky.yaml
+          calibrate: false   # true: calibrate the coefficients below at configure (minutes) and print them
+          N: 28
+          rho: 0.858627
+          task_links: [left_fr3_hand_tcp]
+          joint_position:
+            c_disc: 0.0
+            c_reuse_1: 0.00733307745
+            c_reuse_2: 0.05499808088
+            L_w: 0.5258861402
+          joint_velocity:
+            c_disc: 0.0
+            c_reuse_1: 0.0
+            c_reuse_2: 0.0
+            L_w: 1.0
+          manipulability:
+            c_disc: 0.0001589202183
+            c_reuse_1: 0.03605307831
+            c_reuse_2: 0.2703980873
+            L_w: 0.05009779383
+          self_collision:
+            c_disc: 0.003204571751
+            c_reuse_1: 0.1244144197
+            c_reuse_2: 0.9331081476
+            L_w: 0.3825275011
+          base_position:
+            c_disc: 0.0003186220083
+            c_reuse_1: 0.08972313102
+            c_reuse_2: 0.6729234827
+            L_w: 0.9964010037
+          base_velocity:
+            c_disc: 0.0
+            c_reuse_1: 0.0
+            c_reuse_2: 0.0
+            L_w: 1.0
           thread_cpu: -1
           thread_realtime: false
         nric:
@@ -208,7 +241,40 @@
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
               mobile: [0.0008, 0.0008, 0.0002]
         backup_cbf:
-          param_file: config/backup_cbf/right_fr3_husky.yaml
+          calibrate: false   # true: calibrate the coefficients below at configure (minutes) and print them
+          N: 28
+          rho: 0.858627
+          task_links: [right_fr3_hand_tcp]
+          joint_position:
+            c_disc: 0.0
+            c_reuse_1: 0.00733307745
+            c_reuse_2: 0.05499808088
+            L_w: 0.5258861402
+          joint_velocity:
+            c_disc: 0.0
+            c_reuse_1: 0.0
+            c_reuse_2: 0.0
+            L_w: 1.0
+          manipulability:
+            c_disc: 0.0001589202183
+            c_reuse_1: 0.03605307831
+            c_reuse_2: 0.2703980873
+            L_w: 0.05009779383
+          self_collision:
+            c_disc: 0.003204571751
+            c_reuse_1: 0.1244144197
+            c_reuse_2: 0.9331081476
+            L_w: 0.3825275011
+          base_position:
+            c_disc: 0.0003186220083
+            c_reuse_1: 0.08972313102
+            c_reuse_2: 0.6729234827
+            L_w: 0.9964010037
+          base_velocity:
+            c_disc: 0.0
+            c_reuse_1: 0.0
+            c_reuse_2: 0.0
+            L_w: 1.0
           thread_cpu: -1
           thread_realtime: false
         nric:
@@ -308,7 +374,40 @@
                             0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
               mobile: [0.0008, 0.0008, 0.0002]
         backup_cbf:
-          param_file: config/backup_cbf/dual_fr3_husky.yaml
+          calibrate: false   # true: calibrate the coefficients below at configure (minutes) and print them
+          N: 28
+          rho: 0.858627
+          task_links: [left_fr3_hand_tcp, right_fr3_hand_tcp]
+          joint_position:
+            c_disc: 0.0
+            c_reuse_1: 0.007333151637
+            c_reuse_2: 0.05499863728
+            L_w: 0.525922453
+          joint_velocity:
+            c_disc: 0.0
+            c_reuse_1: 0.0
+            c_reuse_2: 0.0
+            L_w: 1.0
+          manipulability:
+            c_disc: 0.0002037700569
+            c_reuse_1: 0.04006461241
+            c_reuse_2: 0.3004845931
+            L_w: 0.05014887526
+          self_collision:
+            c_disc: 0.007012518083
+            c_reuse_1: 0.125797428
+            c_reuse_2: 0.9434807102
+            L_w: 0.5017344134
+          base_position:
+            c_disc: 0.0001607007782
+            c_reuse_1: 0.08983601749
+            c_reuse_2: 0.6737701312
+            L_w: 0.9964489879
+          base_velocity:
+            c_disc: 0.0
+            c_reuse_1: 0.0
+            c_reuse_2: 0.0
+            L_w: 1.0
           thread_cpu: -1
           thread_realtime: false
         nric:

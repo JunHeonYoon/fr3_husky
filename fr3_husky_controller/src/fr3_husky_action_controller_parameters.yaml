@@ -209,12 +209,180 @@ fr3_husky_action_controller:
               description: "Weight for damping mobile base acceleration [v_x, v_y, w] (size must be 3)"
             }
     backup_cbf:
-      param_file: {
-          type: string,
-          default_value: "",
-          description: "Parameter file of the backup CBF, absolute or relative to the package share directory (empty: not loaded)",
+      calibrate: {
+          type: bool,
+          default_value: false,
+          description: "Calibrate the coefficients of the backup CBF when the controller is configured (minutes) and print them",
           read_only: true
         }
+      N: {
+          type: int,
+          default_value: 0,
+          description: "Number of backup time instances of the backup CBF (0: the backup CBF is not set)",
+          read_only: true
+        }
+      rho: {
+          type: double,
+          default_value: 0.0,
+          description: "Radius of the reuse region of the backup CBF",
+          read_only: true
+        }
+      task_links: {
+          type: string_array,
+          default_value: [],
+          description: "Links whose manipulability is constrained by the backup CBF",
+          read_only: true
+        }
+      joint_position:
+        c_disc: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_disc of the backup CBF for the joint position limits",
+            read_only: true
+          }
+        c_reuse_1: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_reuse_1 of the backup CBF for the joint position limits",
+            read_only: true
+          }
+        c_reuse_2: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_reuse_2 of the backup CBF for the joint position limits",
+            read_only: true
+          }
+        L_w: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient L_w of the backup CBF for the joint position limits",
+            read_only: true
+          }
+      joint_velocity:
+        c_disc: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_disc of the backup CBF for the joint velocity limits",
+            read_only: true
+          }
+        c_reuse_1: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_reuse_1 of the backup CBF for the joint velocity limits",
+            read_only: true
+          }
+        c_reuse_2: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_reuse_2 of the backup CBF for the joint velocity limits",
+            read_only: true
+          }
+        L_w: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient L_w of the backup CBF for the joint velocity limits",
+            read_only: true
+          }
+      manipulability:
+        c_disc: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_disc of the backup CBF for the manipulability of the task links",
+            read_only: true
+          }
+        c_reuse_1: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_reuse_1 of the backup CBF for the manipulability of the task links",
+            read_only: true
+          }
+        c_reuse_2: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_reuse_2 of the backup CBF for the manipulability of the task links",
+            read_only: true
+          }
+        L_w: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient L_w of the backup CBF for the manipulability of the task links",
+            read_only: true
+          }
+      self_collision:
+        c_disc: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_disc of the backup CBF for the self collision",
+            read_only: true
+          }
+        c_reuse_1: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_reuse_1 of the backup CBF for the self collision",
+            read_only: true
+          }
+        c_reuse_2: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_reuse_2 of the backup CBF for the self collision",
+            read_only: true
+          }
+        L_w: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient L_w of the backup CBF for the self collision",
+            read_only: true
+          }
+      base_position:
+        c_disc: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_disc of the backup CBF for the base position limits",
+            read_only: true
+          }
+        c_reuse_1: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_reuse_1 of the backup CBF for the base position limits",
+            read_only: true
+          }
+        c_reuse_2: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_reuse_2 of the backup CBF for the base position limits",
+            read_only: true
+          }
+        L_w: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient L_w of the backup CBF for the base position limits",
+            read_only: true
+          }
+      base_velocity:
+        c_disc: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_disc of the backup CBF for the base velocity limits",
+            read_only: true
+          }
+        c_reuse_1: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_reuse_1 of the backup CBF for the base velocity limits",
+            read_only: true
+          }
+        c_reuse_2: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient c_reuse_2 of the backup CBF for the base velocity limits",
+            read_only: true
+          }
+        L_w: {
+            type: double,
+            default_value: 0.0,
+            description: "Calibrated coefficient L_w of the backup CBF for the base velocity limits",
+            read_only: true
+          }
       thread_cpu: {
           type: int,
           default_value: -1,
