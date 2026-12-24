@@ -118,6 +118,16 @@
             acceleration:
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
               mobile: [0.0008, 0.0008, 0.0002]
+        backup_cbf:
+          param_file: config/backup_cbf/left_fr3_husky_whole_body.yaml
+          thread_cpu: -1
+          thread_realtime: false
+        nric:
+          kr: 30.0
+          kp: 25.0
+          ki: 20.0
+          inertia_floor: 0.1
+          reset_error: 0.05
         QPID_weight:
           tracking:
             weights: [10.0, 10.0, 10.0, 1.0, 1.0, 1.0]
@@ -197,6 +207,16 @@
             acceleration:
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
               mobile: [0.0008, 0.0008, 0.0002]
+        backup_cbf:
+          param_file: config/backup_cbf/right_fr3_husky_whole_body.yaml
+          thread_cpu: -1
+          thread_realtime: false
+        nric:
+          kr: 30.0
+          kp: 25.0
+          ki: 20.0
+          inertia_floor: 0.1
+          reset_error: 0.05
         QPID_weight:
           tracking:
             weights: [10.0, 10.0, 10.0, 1.0, 1.0, 1.0]
