@@ -6,3 +6,9 @@ task_links: [left_fr3_hand_tcp, right_fr3_hand_tcp]   # links whose manipulabili
 
 # The calibrated coefficients of the margins are written here when the file is loaded without them or for another robot
 # (minutes); the file must be writable.
+L_w: [0.525922453, 1, 0.05014887526, 0.5017344134, 0.9964489879]
+c_disc: [0, 0, 0.0002037700569, 0.007012518083, 0.0001607007782]
+c_reuse_1: [0.007333151637, 0, 0.04006461241, 0.125797428, 0.08983601749]
+c_reuse_2: [0.05499863728, 0, 0.3004845931, 0.9434807102, 0.6737701312]
+calibrated_for: [0.858627, 3.541549355, 15, 15.69854131, 40177.06362]
+eta_ddot_max: [8541.448587]
