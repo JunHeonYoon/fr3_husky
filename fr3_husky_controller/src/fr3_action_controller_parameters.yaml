@@ -58,12 +58,12 @@ fr3_action_controller:
       id: 
         kp: {
           type: double_array,
-          default_value: [600.0, 600.0, 600.0, 1000.0, 1000.0, 1000.0],
+          default_value: [400.0, 400.0, 400.0, 80.0, 80.0, 80.0],
           description: "Task space position error gains for ID (OSF/QPID) control (size must be 6)"
         }
         kv: {
           type: double_array,
-          default_value: [20.0, 20.0, 20.0, 30.0, 30.0, 30.0],
+          default_value: [40.0, 40.0, 40.0, 18.0, 18.0, 18.0],
           description: "Task space velocity error gains for ID (OSF/QPID) control (size must be 6)"
         }
     QPIK_weight:
@@ -86,11 +86,61 @@ fr3_action_controller:
               default_value: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001],
               description: "Weight for damping manipulator joint acceleration (size must be 7 * num_robot)"
             }
+    backup_cbf:
+      param_file: {
+          type: string,
+          default_value: "",
+          description: "Parameter file of the backup CBF, absolute or relative to the package share directory (empty: not loaded)",
+          read_only: true
+        }
+      thread_cpu: {
+          type: int,
+          default_value: -1,
+          description: "CPU to which the backup CBF's thread is pinned (negative: not pinned)",
+          read_only: true
+        }
+      thread_realtime: {
+          type: bool,
+          default_value: false,
+          description: "Run the backup CBF's thread with SCHED_FIFO",
+          read_only: true
+        }
+    nric:
+      kr: {
+          type: double,
+          default_value: 30.0,
+          description: "NRIC gain of the auxiliary torque, per unit of the arm inertia",
+          read_only: true
+        }
+      kp: {
+          type: double,
+          default_value: 25.0,
+          description: "NRIC proportional gain on the position error",
+          read_only: true
+        }
+      ki: {
+          type: double,
+          default_value: 20.0,
+          description: "NRIC integral gain on the position error",
+          read_only: true
+        }
+      inertia_floor: {
+          type: double,
+          default_value: 0.1,
+          description: "Lower bound on the inertia that scales the NRIC gain kr",
+          read_only: true
+        }
+      reset_error: {
+          type: double,
+          default_value: 0.05,
+          description: "Position error [rad] beyond which the NRIC nominal state is reset",
+          read_only: true
+        }
     QPID_weight:
       tracking:
         weights: {
             type: double_array,
-            default_value: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0],
+            default_value: [10.0, 10.0, 10.0, 1.0, 1.0, 1.0],
             description: "Weight for track given task space acceleration (size must be 6)"
           }
       joint:

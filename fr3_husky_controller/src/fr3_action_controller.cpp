@@ -1,5 +1,6 @@
 #include "fr3_husky_controller/fr3_action_controller.hpp"
 
+#include <filesystem>
 #include <yaml-cpp/yaml.h>
 
 namespace fr3_husky_controller 
@@ -283,6 +284,23 @@ CallbackReturn FR3ActionController::on_configure(const rclcpp_lifecycle::State& 
             clients.homing = rclcpp_action::create_client<franka_msgs::action::Homing>(get_node(), prefix + "/homing");
             model_updater_->gripper_clients_[name] = std::move(clients);
             LOGI(get_node(), "Gripper action clients created for '%s' (prefix: %s)", name.c_str(), prefix.c_str());
+        }
+    }
+
+    // Backup CBF: loaded here because the first load calibrates its margin coefficients (minutes) and writes the file
+    const std::string & backup_cbf_file = params_.dyros_robot_controller.backup_cbf.param_file;
+    model_updater_->has_backup_cbf_ = false;
+    if (!backup_cbf_file.empty())
+    {
+        try
+        {
+            const std::filesystem::path share = ament_index_cpp::get_package_share_directory("fr3_husky_controller");
+            model_updater_->robot_controller_->loadBackupCBFParam((share / backup_cbf_file).string());
+            model_updater_->has_backup_cbf_ = true;
+        }
+        catch (const std::exception & e)
+        {
+            LOGE(get_node(), "Failed to load the backup CBF from '%s': %s", backup_cbf_file.c_str(), e.what());
         }
     }
 
@@ -611,6 +629,15 @@ bool FR3ActionController::loadDRCGains(std::shared_ptr<drc::Manipulator::RobotCo
     robot_controller->setQPIDGain(qpid_tracking, qpid_mani_vel_damping, qpid_mani_acc_damping);
     robot_controller->setHQPIKGain(qpik_tracking, qpik_mani_damping, qpik_mani_acc_damping);
     robot_controller->setHQPIDGain(qpid_tracking, qpid_mani_vel_damping, qpid_mani_acc_damping);
+
+    // Backup CBF: the weights of QPID
+    const auto & backup_cbf = params_.dyros_robot_controller.backup_cbf;
+    robot_controller->setBackupCBFGain(qpid_tracking, qpid_mani_vel_damping, qpid_mani_acc_damping);
+    robot_controller->setBackupCBFThread(static_cast<int>(backup_cbf.thread_cpu), backup_cbf.thread_realtime);
+
+    // NRIC
+    const auto & nric = params_.dyros_robot_controller.nric;
+    robot_controller->loadNRICParam(nric.kr, nric.kp, nric.ki, nric.inertia_floor, nric.reset_error);
     return true;
 }
 

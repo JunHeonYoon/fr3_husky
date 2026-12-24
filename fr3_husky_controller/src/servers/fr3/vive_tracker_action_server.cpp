@@ -102,12 +102,18 @@ bool ViveTracker::acceptGoal(const ActionT::Goal& goal)
         return false;
     }
 
-    if (goal.control_mode < 0 || goal.control_mode > 3)
+    if (goal.control_mode < 0 || goal.control_mode > 5)
     {
         RCLCPP_WARN(node_->get_logger(),
-                                         "[%s] Reject action: mode must be 0 to 3 (0: CLIK, 1: OSF, 2: QPIK, 3: QPID). The mode from action goal is %d.",
+                                         "[%s] Reject action: mode must be 0 to 5 (0: CLIK, 1: OSF, 2: QPIK, 3: QPID, 4: Backup CBF (multi-rate), 5: Backup CBF (single-rate)). The mode from action goal is %d.",
                                          name_.c_str(),
                                          static_cast<int>(goal.control_mode));
+        return false;
+    }
+
+    if(goal.control_mode >= 4 && !fr3_model_updater_.has_backup_cbf_)
+    {
+        RCLCPP_WARN(node_->get_logger(), "[%s] Reject action: the backup CBF is not loaded.", name_.c_str());
         return false;
     }
 
@@ -180,6 +186,9 @@ void ViveTracker::onStart()
         ee_data_[right_controller_ee_name_].setInit();
         ee_data_[right_controller_ee_name_].setDesired();
     }
+
+    // The NRIC starts from the measured state
+    fr3_model_updater_.robot_controller_->resetNRIC();
 
     RCLCPP_INFO(node_->get_logger(), "[%s] started", name_.c_str());
 }
@@ -423,9 +432,20 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
                 is_qp_solved = fr3_model_updater_.robot_controller_->QPIDStep(ee_data_, fr3_model_updater_.torque_desired_total_, time_verbose);
                 if(!is_qp_solved) fr3_model_updater_.torque_desired_total_ = fr3_model_updater_.robot_data_->getGravity();
                 break;
+            case 4: // Backup CBF (multi-rate)
+            case 5: // Backup CBF (single-rate)
+            {
+                const auto type = control_mode_ == 4 ? drc::Manipulator::BackupCBFType::MULTI_RATE
+                                                     : drc::Manipulator::BackupCBFType::SINGLE_RATE;
+                // false: the backup policy's input was applied; the output is a valid command
+                is_qp_solved = fr3_model_updater_.robot_controller_->BackupCBFStep(ee_data_, type, fr3_model_updater_.torque_desired_total_, time_verbose);
+                break;
+            }
             default:
                 break;
         }
+        // NRIC on the torque of QPID and the backup CBF; comment out the next line to apply the torque as it is
+        if(control_mode_ >= 3) fr3_model_updater_.robot_controller_->NRIC(fr3_model_updater_.torque_desired_total_, fr3_model_updater_.torque_desired_total_);
     
         fr3_model_updater_.writeCommand(fr3_model_updater_.torque_desired_total_ - fr3_model_updater_.g_total_); // robot_controller automatically add gravity force
     

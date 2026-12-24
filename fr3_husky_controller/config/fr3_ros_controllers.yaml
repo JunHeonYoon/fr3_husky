@@ -76,8 +76,8 @@
           ik:
             kp: [10.0, 10.0, 10.0, 20.0, 20.0, 20.0]
           id:
-            kp: [600.0, 600.0, 600.0, 1000.0, 1000.0, 1000.0]
-            kv: [20.0, 20.0, 20.0, 30.0, 30.0, 30.0]
+            kp: [400.0, 400.0, 400.0, 80.0, 80.0, 80.0]
+            kv: [40.0, 40.0, 40.0, 18.0, 18.0, 18.0]
         QPIK_weight:
           tracking:
             weights: [10.0, 10.0, 10.0, 20.0, 20.0, 20.0]
@@ -86,9 +86,19 @@
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
             acceleration:
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
+        backup_cbf:
+          param_file: config/backup_cbf/left_fr3.yaml
+          thread_cpu: -1
+          thread_realtime: false
+        nric:
+          kr: 30.0
+          kp: 25.0
+          ki: 20.0
+          inertia_floor: 0.1
+          reset_error: 0.05
         QPID_weight:
           tracking:
-            weights: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0]
+            weights: [10.0, 10.0, 10.0, 1.0, 1.0, 1.0]
           joint:
             velocity:
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
@@ -121,8 +131,8 @@
           ik:
             kp: [10.0, 10.0, 10.0, 20.0, 20.0, 20.0]
           id:
-            kp: [600.0, 600.0, 600.0, 1000.0, 1000.0, 1000.0]
-            kv: [20.0, 20.0, 20.0, 30.0, 30.0, 30.0]
+            kp: [400.0, 400.0, 400.0, 80.0, 80.0, 80.0]
+            kv: [40.0, 40.0, 40.0, 18.0, 18.0, 18.0]
         QPIK_weight:
           tracking:
             weights: [10.0, 10.0, 10.0, 20.0, 20.0, 20.0]
@@ -131,9 +141,19 @@
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
             acceleration:
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
+        backup_cbf:
+          param_file: config/backup_cbf/right_fr3.yaml
+          thread_cpu: -1
+          thread_realtime: false
+        nric:
+          kr: 30.0
+          kp: 25.0
+          ki: 20.0
+          inertia_floor: 0.1
+          reset_error: 0.05
         QPID_weight:
           tracking:
-            weights: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0]
+            weights: [10.0, 10.0, 10.0, 1.0, 1.0, 1.0]
           joint: 
             velocity:
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
@@ -175,8 +195,8 @@
           ik:
             kp: [10.0, 10.0, 10.0, 20.0, 20.0, 20.0]
           id:
-            kp: [600.0, 600.0, 600.0, 1000.0, 1000.0, 1000.0]
-            kv: [20.0, 20.0, 20.0, 30.0, 30.0, 30.0]
+            kp: [400.0, 400.0, 400.0, 80.0, 80.0, 80.0]
+            kv: [40.0, 40.0, 40.0, 18.0, 18.0, 18.0]
         QPIK_weight:
           tracking:
             weights: [10.0, 10.0, 10.0, 20.0, 20.0, 20.0]
@@ -187,9 +207,19 @@
             acceleration:
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001,
                             0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
+        backup_cbf:
+          param_file: config/backup_cbf/dual_fr3.yaml
+          thread_cpu: -1
+          thread_realtime: false
+        nric:
+          kr: 30.0
+          kp: 25.0
+          ki: 20.0
+          inertia_floor: 0.1
+          reset_error: 0.05
         QPID_weight:
           tracking:
-            weights: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0]
+            weights: [10.0, 10.0, 10.0, 1.0, 1.0, 1.0]
           joint: 
             velocity:
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1,

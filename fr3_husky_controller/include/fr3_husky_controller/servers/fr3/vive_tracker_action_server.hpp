@@ -87,7 +87,7 @@ private:
     bool has_mobile_{false};
 
     // action goal data
-    int control_mode_;                     // 0: CLIK, 1: OSF, 2:QPIK, 3:QPID
+    int control_mode_;                     // 0: CLIK, 1: OSF, 2:QPIK, 3:QPID, 4: Backup CBF (multi-rate), 5: Backup CBF (single-rate)
     std::string left_controller_ee_name_;  // EE name for tracking left vive controller
     std::string right_controller_ee_name_; // EE name for tracking right vive controller
     bool move_ori_;

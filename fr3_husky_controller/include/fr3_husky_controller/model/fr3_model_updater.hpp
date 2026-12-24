@@ -54,6 +54,7 @@ class FR3ModelUpdater final : public ModelUpdaterBase
     public:
         std::shared_ptr<drc::Manipulator::RobotData> robot_data_;
         std::shared_ptr<drc::Manipulator::RobotController> robot_controller_;
+        bool has_backup_cbf_{false}; // the backup CBF is loaded
         
         // ========================================================================
         // ======================= Manipulator State Data =========================
