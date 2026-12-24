@@ -87,10 +87,16 @@ fr3_action_controller:
               description: "Weight for damping manipulator joint acceleration (size must be 7 * num_robot)"
             }
     backup_cbf:
-      param_file: {
+      param_file_husky_base: {
           type: string,
           default_value: "",
-          description: "Parameter file of the backup CBF, absolute or relative to the package share directory (empty: not loaded)",
+          description: "Parameter file of the backup CBF on the Husky base (mobile:=true), relative to the package share directory (empty: not loaded)",
+          read_only: true
+        }
+      param_file_box_base: {
+          type: string,
+          default_value: "",
+          description: "Parameter file of the backup CBF on the box base (mobile:=false), relative to the package share directory (empty: not loaded)",
           read_only: true
         }
       thread_cpu: {

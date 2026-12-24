@@ -288,7 +288,8 @@ CallbackReturn FR3ActionController::on_configure(const rclcpp_lifecycle::State& 
     }
 
     // Backup CBF: loaded here because the first load calibrates its margin coefficients (minutes) and writes the file
-    const std::string & backup_cbf_file = params_.dyros_robot_controller.backup_cbf.param_file;
+    const std::string & backup_cbf_file = has_mobile ? params_.dyros_robot_controller.backup_cbf.param_file_husky_base
+                                                     : params_.dyros_robot_controller.backup_cbf.param_file_box_base;
     model_updater_->has_backup_cbf_ = false;
     if (!backup_cbf_file.empty())
     {
