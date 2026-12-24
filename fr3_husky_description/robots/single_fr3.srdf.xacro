@@ -482,16 +482,11 @@
         </xacro:if>
 
         <xacro:unless value="$(arg mobile)">
-            <disable_collisions link1="${modified_prefix}fr3_link0_sc" link2="left_base_link" reason="Default"/>
-            <disable_collisions link1="${modified_prefix}fr3_link1_sc" link2="left_base_link" reason="Default"/>
-            <disable_collisions link1="${modified_prefix}fr3_link2_sc" link2="left_base_link" reason="Never"/>
-            <disable_collisions link1="${modified_prefix}fr3_link3_sc" link2="left_base_link" reason="Never"/>
-            <disable_collisions link1="${modified_prefix}fr3_link4_sc" link2="left_base_link" reason="Never"/>
-            <disable_collisions link1="${modified_prefix}fr3_link0_sc" link2="right_base_link" reason="Never"/>
-            <disable_collisions link1="${modified_prefix}fr3_link1_sc" link2="right_base_link" reason="Never"/>
-            <disable_collisions link1="${modified_prefix}fr3_link2_sc" link2="right_base_link" reason="Never"/>
-            <disable_collisions link1="${modified_prefix}fr3_link3_sc" link2="right_base_link" reason="Never"/>
-            <disable_collisions link1="${modified_prefix}fr3_link4_sc" link2="right_base_link" reason="Never"/>
+            <disable_collisions link1="${modified_prefix}fr3_link0_sc" link2="base_link" reason="Default"/>
+            <disable_collisions link1="${modified_prefix}fr3_link1_sc" link2="base_link" reason="Default"/>
+            <disable_collisions link1="${modified_prefix}fr3_link2_sc" link2="base_link" reason="Never"/>
+            <disable_collisions link1="${modified_prefix}fr3_link3_sc" link2="base_link" reason="Never"/>
+            <disable_collisions link1="${modified_prefix}fr3_link4_sc" link2="base_link" reason="Never"/>
         </xacro:unless>
     </xacro:if>
 
