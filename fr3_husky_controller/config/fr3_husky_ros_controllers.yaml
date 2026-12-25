@@ -153,8 +153,8 @@
             c_reuse_1: 0.0
             c_reuse_2: 0.0
             L_w: 1.0
-          thread_cpu: -1
-          thread_realtime: false
+          thread_cpu: 12
+          thread_realtime: true
         nric:
           kr: 30.0
           kp: 25.0
@@ -275,8 +275,8 @@
             c_reuse_1: 0.0
             c_reuse_2: 0.0
             L_w: 1.0
-          thread_cpu: -1
-          thread_realtime: false
+          thread_cpu: 12
+          thread_realtime: true
         nric:
           kr: 30.0
           kp: 25.0
@@ -408,8 +408,8 @@
             c_reuse_1: 0.0
             c_reuse_2: 0.0
             L_w: 1.0
-          thread_cpu: -1
-          thread_realtime: false
+          thread_cpu: 12
+          thread_realtime: true
         nric:
           kr: 30.0
           kp: 25.0

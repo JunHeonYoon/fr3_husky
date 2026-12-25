@@ -136,8 +136,8 @@
               c_reuse_1: 0.119717646
               c_reuse_2: 0.897882345
               L_w: 0.3416712369
-          thread_cpu: -1
-          thread_realtime: false
+          thread_cpu: 12
+          thread_realtime: true
         nric:
           kr: 30.0
           kp: 25.0
@@ -239,8 +239,8 @@
               c_reuse_1: 0.119717646
               c_reuse_2: 0.897882345
               L_w: 0.3416712369
-          thread_cpu: -1
-          thread_realtime: false
+          thread_cpu: 12
+          thread_realtime: true
         nric:
           kr: 30.0
           kp: 25.0
@@ -353,8 +353,8 @@
               c_reuse_1: 0.1271352763
               c_reuse_2: 0.9535145724
               L_w: 0.477012569
-          thread_cpu: -1
-          thread_realtime: false
+          thread_cpu: 12
+          thread_realtime: true
         nric:
           kr: 30.0
           kp: 25.0
