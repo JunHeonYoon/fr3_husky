@@ -190,6 +190,10 @@ void ViveTracker::onStart()
     // The NRIC starts from the measured state
     fr3_model_updater_.robot_controller_->resetNRIC();
 
+    // QPID and the backup CBF start without the values of the previous goal
+    fr3_model_updater_.robot_controller_->resetQPID();
+    fr3_model_updater_.robot_controller_->resetBackupCBF();
+
     // No previous torque command
     torque_command_.resize(0);
     torque_rate_limited_ = 0;
