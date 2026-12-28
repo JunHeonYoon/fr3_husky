@@ -144,6 +144,8 @@ class FR3ActionController : public controller_interface::ControllerInterface
         bool has_effort_command_interface_ = false;
 
         bool is_halted_ = false;
+        int  control_thread_cpu_    = -1;     // CPU of the control loop thread (negative: not pinned)
+        bool control_thread_pinned_ = false;
 
         // ========================================================================
         // ========================== Update Timing ================================

@@ -187,6 +187,8 @@ class FR3HuskyActionController : public controller_interface::ControllerInterfac
         void publishFromMobileStateBuffer();
 
         bool is_halted_ = false;
+        int  control_thread_cpu_    = -1;     // CPU of the control loop thread (negative: not pinned)
+        bool control_thread_pinned_ = false;
 
         // ========================================================================
         // ========================== Update Timing ================================

@@ -14,8 +14,14 @@
 
 #pragma once
 
+#include <pthread.h>
+#include <sched.h>
+
+#include <algorithm>
 #include <chrono>
+#include <fstream>
 #include <optional>
+#include <sstream>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -151,5 +157,79 @@ namespace robot_utils
         }
 
         return output;
+    }
+
+    /**
+     * \return The CPUs of a list in the format of the kernel, e.g. "2-7" or "0,2-3".
+     */
+    inline std::vector<int> parseCpuList(const std::string & list)
+    {
+        std::vector<int> cpus;
+        std::stringstream stream(list);
+        std::string range;
+        while (std::getline(stream, range, ','))
+        {
+            try
+            {
+                const size_t dash = range.find('-');
+                const int first = std::stoi(range.substr(0, dash));
+                const int last  = dash == std::string::npos ? first : std::stoi(range.substr(dash + 1));
+                for (int cpu = first; cpu <= last; ++cpu) cpus.push_back(cpu);
+            }
+            catch (const std::exception &)
+            {
+                // empty list
+            }
+        }
+        return cpus;
+    }
+
+    /**
+     * \return The CPUs listed in a file of /sys/devices/system/cpu.
+     */
+    inline std::vector<int> readCpuList(const std::string & file_name)
+    {
+        std::ifstream file("/sys/devices/system/cpu/" + file_name);
+        std::string list;
+        std::getline(file, list);
+        return parseCpuList(list);
+    }
+
+    /**
+     * CPUs of two threads that must not share a physical core. A negative CPU is replaced by a CPU that the kernel
+     * keeps free of other programs (isolcpus), on a physical core that the other thread does not use.
+     * \return false, with both CPUs unchanged, if there is no such CPU for a negative one.
+     */
+    inline bool assignIsolatedCpus(int & cpu_1, int & cpu_2)
+    {
+        const std::vector<int> isolated = readCpuList("isolated");
+        int cpus[2] = {cpu_1, cpu_2};
+        for (int i = 0; i < 2; ++i)
+        {
+            if (cpus[i] >= 0) continue;
+            const int other = cpus[1 - i];
+            const std::vector<int> used = other >= 0 ? readCpuList("cpu" + std::to_string(other) + "/topology/thread_siblings_list") : std::vector<int>();
+            for (const int cpu : isolated)
+            {
+                if (cpu == other || std::find(used.begin(), used.end(), cpu) != used.end()) continue;
+                cpus[i] = cpu;
+                break;
+            }
+            if (cpus[i] < 0) return false;
+        }
+        cpu_1 = cpus[0];
+        cpu_2 = cpus[1];
+        return true;
+    }
+
+    /**
+     * Pin the calling thread to \p cpu.
+     */
+    inline bool pinCurrentThread(const int cpu)
+    {
+        cpu_set_t cpu_set;
+        CPU_ZERO(&cpu_set);
+        CPU_SET(cpu, &cpu_set);
+        return pthread_setaffinity_np(pthread_self(), sizeof(cpu_set), &cpu_set) == 0;
     }
 }  // namespace robot_utils

@@ -468,6 +468,16 @@ controller_interface::return_type FR3ActionController::update(const rclcpp::Time
         }
     #endif
 
+    if (!control_thread_pinned_)
+    {
+        // update() runs in the control loop thread
+        control_thread_pinned_ = true;
+        if (control_thread_cpu_ >= 0 && !robot_utils::pinCurrentThread(control_thread_cpu_))
+        {
+            LOGW(get_node(), "Cannot pin the control loop thread to CPU %d.", control_thread_cpu_);
+        }
+    }
+
     struct timespec update_start_ts;
     clock_gettime(CLOCK_MONOTONIC, &update_start_ts);
 
@@ -652,7 +662,15 @@ bool FR3ActionController::loadDRCGains(std::shared_ptr<drc::Manipulator::RobotCo
     // Backup CBF: the weights of QPID
     const auto & backup_cbf = params_.dyros_robot_controller.backup_cbf;
     robot_controller->setBackupCBFGain(qpid_tracking, qpid_mani_vel_damping, qpid_mani_acc_damping);
-    robot_controller->setBackupCBFThread(static_cast<int>(backup_cbf.thread_cpu), backup_cbf.thread_realtime);
+    // Threads: a negative CPU is replaced by an isolated CPU, on different physical cores for the two threads
+    control_thread_cpu_ = static_cast<int>(params_.control_thread_cpu);
+    int backup_cbf_thread_cpu = static_cast<int>(backup_cbf.thread_cpu);
+    if (!robot_utils::assignIsolatedCpus(control_thread_cpu_, backup_cbf_thread_cpu))
+    {
+        LOGW(get_node(), "No isolated CPUs for the control loop thread and the backup CBF's thread: a thread with a negative CPU is not pinned.");
+    }
+    LOGI(get_node(), "CPU of the control loop thread: %d, of the backup CBF's thread: %d (negative: not pinned)", control_thread_cpu_, backup_cbf_thread_cpu);
+    robot_controller->setBackupCBFThread(backup_cbf_thread_cpu, backup_cbf.thread_realtime);
 
     // NRIC
     const auto & nric = params_.dyros_robot_controller.nric;

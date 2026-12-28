@@ -36,6 +36,12 @@ fr3_action_controller:
     }
   }
 
+  control_thread_cpu: {
+    type: int,
+    default_value: -1,
+    description: "CPU to which the control loop thread is pinned (negative: an isolated CPU, not pinned if there is none)",
+    read_only: true
+  }
   dyros_robot_controller:
     manipulator_joint_gains:
       kp: {
@@ -334,7 +340,7 @@ fr3_action_controller:
       thread_cpu: {
           type: int,
           default_value: -1,
-          description: "CPU to which the backup CBF's thread is pinned (negative: not pinned)",
+          description: "CPU to which the backup CBF's thread is pinned (negative: an isolated CPU, not pinned if there is none)",
           read_only: true
         }
       thread_realtime: {

@@ -68,6 +68,7 @@
         - effort
       manipulator_command_interface:
         effort
+      control_thread_cpu: -1  # negative: an isolated CPU
       dyros_robot_controller:
         manipulator_joint_gains:
           kp: [600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0]
@@ -136,7 +137,7 @@
               c_reuse_1: 0.1224593878
               c_reuse_2: 0.9184454088
               L_w: 0.3250417758
-          thread_cpu: 12
+          thread_cpu: -1  # negative: an isolated CPU
           thread_realtime: true
         nric:
           kr: 30.0
@@ -171,6 +172,7 @@
         - effort
       manipulator_command_interface:
         effort
+      control_thread_cpu: -1  # negative: an isolated CPU
       dyros_robot_controller:
         manipulator_joint_gains:
           kp: [600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0]
@@ -239,7 +241,7 @@
               c_reuse_1: 0.1224593878
               c_reuse_2: 0.9184454088
               L_w: 0.3250417758
-          thread_cpu: 12
+          thread_cpu: -1  # negative: an isolated CPU
           thread_realtime: true
         nric:
           kr: 30.0
@@ -281,6 +283,7 @@
         - effort
       manipulator_command_interface: 
         effort
+      control_thread_cpu: -1  # negative: an isolated CPU
       dyros_robot_controller:
         manipulator_joint_gains:
           kp: [600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0,
@@ -353,7 +356,7 @@
               c_reuse_1: 0.1275606552
               c_reuse_2: 0.956704914
               L_w: 0.4934774015
-          thread_cpu: 12
+          thread_cpu: -1  # negative: an isolated CPU
           thread_realtime: true
         nric:
           kr: 30.0
