@@ -147,6 +147,7 @@ class FR3HuskyModelUpdater final : public ModelUpdaterBase
         Eigen::Vector2d wheel_vel_;
 
         Eigen::Vector2d wheel_vel_desired_;
+        bool use_wheel_vel_desired_ = false;                         // base velocity from the wheel velocity command instead of the measured one
 };
 
 }  // namespace fr3_husky_controller

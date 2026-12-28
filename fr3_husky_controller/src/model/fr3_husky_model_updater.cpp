@@ -256,6 +256,9 @@ void FR3HuskyModelUpdater::updateRobotData()
         base_vel_b_  = base_vel_b_wheel_;
     }
 
+    // A wheel velocity command integrated from the base acceleration gives the base velocity; the measured one arrives late
+    if (use_wheel_vel_desired_) base_vel_b_ = robot_data_->computeBaseVel(wheel_pos_, wheel_vel_desired_);
+
     base_vel_w_.head(2) = base_pose_w_.linear() * base_vel_b_.head(2);
     base_vel_w_(2) = base_vel_b_(2);
 
@@ -264,7 +267,7 @@ void FR3HuskyModelUpdater::updateRobotData()
                                       Eigen::Rotation2Dd(base_pose_w_.linear()).angle()};
 
     robot_data_->updateState(base_pose_w,  wheel_pos_, q_total_,
-                             base_vel_w_,  wheel_vel_, qdot_total_);
+                             base_vel_w_,  use_wheel_vel_desired_ ? wheel_vel_desired_ : wheel_vel_, qdot_total_);
 
     if (franka_robot_model_) // use franka_robot_model_
     {
@@ -453,9 +456,9 @@ void FR3HuskyModelUpdater:: writeCommand(const Eigen::VectorXd& command_mani, co
             robot_handle_.mani_joints[i].command.get().set_value(command_mani(cmd_idx));
         }
         
-        // for Husky
-        for (size_t i = 0; i < robot_handle_.left_wheels.size(); ++i) robot_handle_.left_wheels[i].command.get().set_value(command_mobi(0));
-        for (size_t i = 0; i < robot_handle_.right_wheels.size(); ++i) robot_handle_.right_wheels[i].command.get().set_value(command_mobi(1));
+        // for Husky: the wheel states are multiplied by the encoder multiplier, so the command is divided by it
+        for (size_t i = 0; i < robot_handle_.left_wheels.size(); ++i) robot_handle_.left_wheels[i].command.get().set_value(command_mobi(0) / wheel_encoder_multiplier_);
+        for (size_t i = 0; i < robot_handle_.right_wheels.size(); ++i) robot_handle_.right_wheels[i].command.get().set_value(command_mobi(1) / wheel_encoder_multiplier_);
 
     }
     else
