@@ -41,6 +41,9 @@ ViveTracker::ViveTracker(const std::string& name, const NodePtr& node, ModelUpda
     // initialize vive controller states
     controller_poses_.assign(NUM_TRACKERS, Eigen::Affine3d::Identity());
     controller_poses_init_.assign(NUM_TRACKERS, Eigen::Affine3d::Identity());
+    controller_poses_raw_.assign(NUM_TRACKERS, Eigen::Affine3d::Identity());
+    is_tracker_lost_.assign(NUM_TRACKERS, false);
+    is_grip_release_needed_.assign(NUM_CONTROLLERS, false);
     button_states_.assign(NUM_CONTROLLERS, std::vector<bool>(NUM_BUTTONS, false));
     prev_button_states_.assign(NUM_CONTROLLERS, std::vector<bool>(NUM_BUTTONS, false));
     axe_states_.assign(NUM_CONTROLLERS, std::vector<double>(NUM_AXES, 0.));
@@ -166,6 +169,13 @@ void ViveTracker::onStart()
 
     for(auto& controller_pose_init : controller_poses_init_) controller_pose_init.setIdentity();
     {
+        // the low-pass filter of the tracker poses starts from the newest message
+        std::lock_guard<std::mutex> lock(tracker_pose_mutex_);
+        controller_poses_ = controller_poses_raw_;
+        is_tracker_lost_.assign(NUM_TRACKERS, false);
+    }
+    is_grip_release_needed_.assign(NUM_CONTROLLERS, false);
+    {
         std::lock_guard<std::mutex> lock(joy_mutex_);
         for(auto& button_state : button_states_) button_state = std::vector<bool>(NUM_BUTTONS, false);
         for(auto& axe_state : axe_states_) axe_state = std::vector<double>(NUM_AXES, 0.);
@@ -242,9 +252,30 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
     std::vector<Eigen::Affine3d> controller_poses_local;
     std::vector<std::vector<bool>> button_states_local;
     std::vector<std::vector<double>> axe_states_local;
+    std::vector<bool> is_tracker_lost_local;
     {
         std::lock_guard<std::mutex> lock(tracker_pose_mutex_);
-        controller_poses_local = controller_poses_;
+        controller_poses_local = controller_poses_raw_;
+        is_tracker_lost_local = is_tracker_lost_;
+        is_tracker_lost_.assign(NUM_TRACKERS, false);
+    }
+    // the tracker poses are low-pass filtered once per control cycle, so the time step of the filter is the control period
+    {
+        const double cutoff_freq = 100.;
+        const double alpha = fr3_husky_model_updater_.dt_ / (fr3_husky_model_updater_.dt_ + (1./cutoff_freq));
+        for(size_t i = 0; i < NUM_TRACKERS; ++i)
+        {
+            if(!is_tracker_lost_local[i]) // a pose after a tracking loss is taken as it is
+            {
+                Eigen::Vector3d position = controller_poses_local[i].translation();
+                position = dyros_math::lowPassFilter(position, controller_poses_[i].translation(), fr3_husky_model_updater_.dt_, 1./cutoff_freq);
+                const Eigen::Quaterniond quaternion(controller_poses_local[i].linear());
+                const Eigen::Quaterniond prev_quat(controller_poses_[i].linear());
+                controller_poses_local[i].translation() = position;
+                controller_poses_local[i].linear() = prev_quat.slerp(alpha, quaternion).normalized().toRotationMatrix();
+            }
+            controller_poses_[i] = controller_poses_local[i];
+        }
     }
     {
         std::lock_guard<std::mutex> lock(joy_mutex_);
@@ -356,7 +387,18 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
     // Check mouse mode for arm / whole-body / dual teleoperation.
     for(size_t i = 0; i < NUM_CONTROLLERS; ++i)
     {
-        if(!is_mouse_mode_on_[i] && button_states_local[i][IDX_GRIP_BUTTON])
+        // after a tracking loss the hand follows the controller again only when the grip is released and pressed again
+        if(!button_states_local[i][IDX_GRIP_BUTTON])
+        {
+            is_grip_release_needed_[i] = false;
+        }
+        else if(is_tracker_lost_local[i] && !is_grip_release_needed_[i])
+        {
+            RCLCPP_WARN(node_->get_logger(), "[%s] %s tracker pose was lost. Release the grip and press it again.", name_.c_str(), (i==0)?"Left":"Right");
+            is_grip_release_needed_[i] = true;
+        }
+        const bool is_grip_on = button_states_local[i][IDX_GRIP_BUTTON] && !is_grip_release_needed_[i];
+        if(!is_mouse_mode_on_[i] && is_grip_on)
         {
             RCLCPP_INFO(node_->get_logger(), "[%s] %s Mouse Mode activated!", name_.c_str(), (i==0)?"Left":"Right");
 
@@ -366,7 +408,7 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
             else if(i == IDX_RIGHT_CON && !right_controller_ee_name_.empty()) ee_data_[right_controller_ee_name_].setInit();
             T_world2mobi_base_init_ = T_world2mobi_base_;
         }
-        else if(is_mouse_mode_on_[i] && !button_states_local[i][IDX_GRIP_BUTTON])
+        else if(is_mouse_mode_on_[i] && !is_grip_on)
         {
             RCLCPP_INFO(node_->get_logger(), "[%s] %s Mouse Mode deactivated!", name_.c_str(), (i==0)?"Left":"Right");
             is_mouse_mode_on_[i] = false;
@@ -1010,29 +1052,41 @@ ViveTracker::ResultPtr ViveTracker::makeResult(StopReason reason)
 
 void ViveTracker::subPoseCallback(const geometry_msgs::msg::PoseArray::SharedPtr msg)
 {
-    const double cutoff_freq = 100.;
     if(msg->poses.size() != NUM_TRACKERS)
     {
         RCLCPP_WARN(node_->get_logger(), "[%s] Size of PoseArray for tracker_pose (%ld) does not equal to 3.", name_.c_str(), msg->poses.size());
     }
     else
     {
+        // the poses are only checked and stored here; they are low-pass filtered in the control loop
+        const auto stamp = std::chrono::steady_clock::now();
+        std::lock_guard<std::mutex> lock(tracker_pose_mutex_);
+        const bool is_late = std::chrono::duration<double>(stamp - tracker_stamp_).count() > TRACKER_TIMEOUT;
         for(size_t i = 0; i < msg->poses.size(); ++i)
         {
-            Eigen::Vector3d position(msg->poses[i].position.x, msg->poses[i].position.y, msg->poses[i].position.z);
-            position = dyros_math::lowPassFilter(position, controller_poses_[i].translation(), fr3_husky_model_updater_.dt_, 1./cutoff_freq);
+            const Eigen::Vector3d position(msg->poses[i].position.x, msg->poses[i].position.y, msg->poses[i].position.z);
             Eigen::Quaterniond quaternion(msg->poses[i].orientation.w, msg->poses[i].orientation.x, msg->poses[i].orientation.y, msg->poses[i].orientation.z);
-            quaternion.normalize();
-            Eigen::Quaterniond prev_quat(controller_poses_[i].linear());
-            const double alpha = fr3_husky_model_updater_.dt_ / (fr3_husky_model_updater_.dt_ + (1./cutoff_freq));
-            Eigen::Quaterniond filtered_quat = prev_quat.slerp(alpha, quaternion);
-            Eigen::Matrix3d orientation = filtered_quat.normalized().toRotationMatrix();
+
+            // a message that is not a pose is not used
+            if(!position.allFinite() || !quaternion.coeffs().allFinite() || std::abs(quaternion.norm() - 1.) > 0.1)
             {
-                std::lock_guard<std::mutex> lock(tracker_pose_mutex_);
-                controller_poses_[i].translation() = position;
-                controller_poses_[i].linear() = orientation;
+                is_tracker_lost_[i] = true;
+                continue;
             }
+            quaternion.normalize();
+
+            // the first message, a message after a timeout and a pose jump are not followed
+            if(!is_tracker_received_ || is_late ||
+               (position - controller_poses_raw_[i].translation()).norm() > TRACKER_MAX_POSITION_STEP ||
+               quaternion.angularDistance(Eigen::Quaterniond(controller_poses_raw_[i].linear())) > TRACKER_MAX_ANGLE_STEP)
+            {
+                is_tracker_lost_[i] = true;
+            }
+            controller_poses_raw_[i].translation() = position;
+            controller_poses_raw_[i].linear() = quaternion.toRotationMatrix();
         }
+        tracker_stamp_ = stamp;
+        is_tracker_received_ = true;
     }
 }
 

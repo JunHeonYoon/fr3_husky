@@ -1,5 +1,6 @@
 #pragma once
 
+#include <chrono>
 #include <memory>
 
 #include <action_msgs/msg/goal_status.hpp>
@@ -34,6 +35,10 @@
 #define IDX_GRIP_AXES      1 // index of Grip axes in "l/rhand_joy" topic (range: 0 ~ 1)
 #define IDX_JOY_X_AXES     2 // index of Joy x axes in "l/rhand_joy" topic (range: -1 ~ 1)
 #define IDX_JOY_Y_AXES     3 // index of Joy y axes in "l/rhand_joy" topic (range: -1 ~ 1)
+
+#define TRACKER_MAX_POSITION_STEP 0.10 // largest position difference between two "tracker_pose" messages [m]
+#define TRACKER_MAX_ANGLE_STEP    0.5  // largest orientation difference between two "tracker_pose" messages [rad]
+#define TRACKER_TIMEOUT           0.2  // longest time between two "tracker_pose" messages [s]
 
 /*
 Teleoperation modes:
@@ -85,6 +90,11 @@ private:
     // vive controller state data
     std::vector<Eigen::Affine3d> controller_poses_;      // left, right, head
     std::vector<Eigen::Affine3d> controller_poses_init_; // left, right, head
+    std::vector<Eigen::Affine3d> controller_poses_raw_;  // left, right, head: newest valid message, before the low-pass filter
+    std::vector<bool> is_tracker_lost_;                  // left, right, head: invalid message, pose jump or message after a timeout
+    std::vector<bool> is_grip_release_needed_;           // left, right: after a tracking loss the grip has to be released once
+    std::chrono::steady_clock::time_point tracker_stamp_; // arrival time of the newest "tracker_pose" message
+    bool is_tracker_received_{false};
     std::vector<std::vector<bool>> button_states_;       // [left, right][trigger, grip, a, b, joy]
     std::vector<std::vector<bool>> prev_button_states_;  // previous button states for edge detection
     std::vector<std::vector<double>> axe_states_;        // [left, right][trigger, grip, joy_x, joy_y]

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <atomic>
+#include <chrono>
 #include <memory>
 #include <type_traits>
 
@@ -30,6 +31,10 @@
 #define IDX_A_BUTTON       2 // index of A button in "l/rhand_joy" topic
 #define IDX_B_BUTTON       3 // index of B button in "l/rhand_joy" topic
 #define IDX_JOY_BUTTON     4 // index of Joy button in "l/rhand_joy" topic
+
+#define TRACKER_MAX_POSITION_STEP 0.10 // largest position difference between two "tracker_pose" messages [m]
+#define TRACKER_MAX_ANGLE_STEP    0.5  // largest orientation difference between two "tracker_pose" messages [rad]
+#define TRACKER_TIMEOUT           0.2  // longest time between two "tracker_pose" messages [s]
 
 namespace fr3_husky_controller::servers::fr3
 {
@@ -73,6 +78,11 @@ private:
     // vive controller state data
     std::vector<Eigen::Affine3d> controller_poses_;      // left, right, head
     std::vector<Eigen::Affine3d> controller_poses_init_; // left, right, head
+    std::vector<Eigen::Affine3d> controller_poses_raw_;  // left, right, head: newest valid message, before the low-pass filter
+    std::vector<bool> is_tracker_lost_;                  // left, right, head: invalid message, pose jump or message after a timeout
+    std::vector<bool> is_grip_release_needed_;           // left, right: after a tracking loss the grip has to be released once
+    std::chrono::steady_clock::time_point tracker_stamp_; // arrival time of the newest "tracker_pose" message
+    bool is_tracker_received_{false};
     std::vector<std::vector<bool>> button_states_;       // [left, right][trigger, grip, a, b, joy]
     std::vector<std::vector<bool>> prev_button_states_;  // previous button states for edge detection
 
