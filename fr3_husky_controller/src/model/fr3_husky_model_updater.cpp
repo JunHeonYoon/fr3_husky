@@ -456,9 +456,9 @@ void FR3HuskyModelUpdater:: writeCommand(const Eigen::VectorXd& command_mani, co
             robot_handle_.mani_joints[i].command.get().set_value(command_mani(cmd_idx));
         }
         
-        // for Husky
-        for (size_t i = 0; i < robot_handle_.left_wheels.size(); ++i) robot_handle_.left_wheels[i].command.get().set_value(command_mobi(0));
-        for (size_t i = 0; i < robot_handle_.right_wheels.size(); ++i) robot_handle_.right_wheels[i].command.get().set_value(command_mobi(1));
+        // for Husky: the wheel states are multiplied by the encoder multiplier, so the command is divided by it
+        for (size_t i = 0; i < robot_handle_.left_wheels.size(); ++i) robot_handle_.left_wheels[i].command.get().set_value(command_mobi(0) / wheel_encoder_multiplier_);
+        for (size_t i = 0; i < robot_handle_.right_wheels.size(); ++i) robot_handle_.right_wheels[i].command.get().set_value(command_mobi(1) / wheel_encoder_multiplier_);
 
     }
     else
