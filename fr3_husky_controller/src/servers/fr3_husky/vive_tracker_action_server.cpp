@@ -216,10 +216,7 @@ void ViveTracker::onStart()
     fr3_husky_model_updater_.robot_controller_->moma.resetQPID();
     fr3_husky_model_updater_.robot_controller_->moma.resetBackupCBF();
 
-    // No previous torque command
-    torque_command_.resize(0);
-    torque_rate_limited_ = 0;
-    torque_rate_cut_max_ = 0.0;
+    fr3_husky_model_updater_.torque_cut_max_ = 0.0;
 
     waiting_for_jtc_.store(false, std::memory_order_relaxed);
 
@@ -967,18 +964,7 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
     }
     else
     {
-        // Torque command with the rate limit of the hardware interface of the FR3
-        Eigen::VectorXd torque_command = fr3_husky_model_updater_.torque_desired_total_ - fr3_husky_model_updater_.g_total_; // robot_controller automatically add gravity force
-        if(torque_command_.size() == torque_command.size())
-        {
-            const double max_change = kMaxTorqueRate * fr3_husky_model_updater_.dt_;
-            const Eigen::VectorXd limited = torque_command_ + (torque_command - torque_command_).cwiseMax(-max_change).cwiseMin(max_change);
-            const double cut = (torque_command - limited).cwiseAbs().maxCoeff();
-            if(cut > 0.0) ++torque_rate_limited_;
-            torque_rate_cut_max_ = std::max(torque_rate_cut_max_, cut);
-            torque_command = limited;
-        }
-        torque_command_ = torque_command;
+        const Eigen::VectorXd torque_command = fr3_husky_model_updater_.torque_desired_total_ - fr3_husky_model_updater_.g_total_; // robot_controller automatically add gravity force
         fr3_husky_model_updater_.writeCommand(torque_command, fr3_husky_model_updater_.wheel_vel_desired_);
     }
 
@@ -1010,8 +996,8 @@ void ViveTracker::onStop(StopReason reason)
         reason_str = "aborted";
     }
 
-    if(torque_rate_limited_ > 0) RCLCPP_INFO(node_->get_logger(), "[%s] torque command rate limit: changed the command in %d cycles, by at most %.2f Nm",
-                                             name_.c_str(), torque_rate_limited_, torque_rate_cut_max_);
+    if(fr3_husky_model_updater_.torque_cut_max_ > 0.0) RCLCPP_INFO(node_->get_logger(), "[%s] torque command limits: changed the command by at most %.2f Nm",
+                                             name_.c_str(), fr3_husky_model_updater_.torque_cut_max_);
     RCLCPP_INFO(node_->get_logger(), "[%s] stopped (%s)", name_.c_str(), reason_str);
 }
 

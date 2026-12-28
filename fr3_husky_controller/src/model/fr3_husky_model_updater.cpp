@@ -453,7 +453,8 @@ void FR3HuskyModelUpdater:: writeCommand(const Eigen::VectorXd& command_mani, co
                 haltCommands();
                 return;
             }
-            robot_handle_.mani_joints[i].command.get().set_value(command_mani(cmd_idx));
+            // a torque command is sent within its limits
+            robot_handle_.mani_joints[i].command.get().set_value((has_position_command_interface_ || has_velocity_command_interface_) ? command_mani(cmd_idx) : limitTorque(i, command_mani(cmd_idx)));
         }
         
         // for Husky: the wheel states are multiplied by the encoder multiplier, so the command is divided by it
@@ -556,7 +557,7 @@ void FR3HuskyModelUpdater::haltCommands()
                 const double q_curr = robot_handle_.mani_joints[i].state[kPositionIndex].get().get_value();
                 const double qdot_curr = (has_velocity_state_interface_) ? robot_handle_.mani_joints[i].state[kVelocityIndex].get().get_value() : 0.0;
 
-                robot_handle_.mani_joints[i].command.get().set_value(kp[arm_idx] * (q_halted - q_curr) - kv[arm_idx] * (qdot_curr));
+                robot_handle_.mani_joints[i].command.get().set_value(limitTorque(i, kp[arm_idx] * (q_halted - q_curr) - kv[arm_idx] * (qdot_curr)));
             }
         }
     }

@@ -482,6 +482,7 @@ controller_interface::return_type FR3ActionController::update(const rclcpp::Time
     clock_gettime(CLOCK_MONOTONIC, &update_start_ts);
 
     play_time_ = get_node()->now().seconds();
+    model_updater_->latchTorqueCommand();
     model_updater_->updateJointStates();
     model_updater_->updateRobotData();
 
