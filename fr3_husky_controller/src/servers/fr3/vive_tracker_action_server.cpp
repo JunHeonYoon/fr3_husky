@@ -190,6 +190,11 @@ void ViveTracker::onStart()
     // The NRIC starts from the measured state
     fr3_model_updater_.robot_controller_->resetNRIC();
 
+    // No previous torque command
+    torque_command_.resize(0);
+    torque_rate_limited_ = 0;
+    torque_rate_cut_max_ = 0.0;
+
     RCLCPP_INFO(node_->get_logger(), "[%s] started", name_.c_str());
 }
 
@@ -447,7 +452,19 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
         // NRIC on the torque of QPID and the backup CBF; comment out the next line to apply the torque as it is
         if(control_mode_ >= 3) fr3_model_updater_.robot_controller_->NRIC(fr3_model_updater_.torque_desired_total_, fr3_model_updater_.torque_desired_total_);
     
-        fr3_model_updater_.writeCommand(fr3_model_updater_.torque_desired_total_ - fr3_model_updater_.g_total_); // robot_controller automatically add gravity force
+        // Torque command with the rate limit of the hardware interface of the FR3
+        Eigen::VectorXd torque_command = fr3_model_updater_.torque_desired_total_ - fr3_model_updater_.g_total_; // robot_controller automatically add gravity force
+        if(torque_command_.size() == torque_command.size())
+        {
+            const double max_change = kMaxTorqueRate * fr3_model_updater_.dt_;
+            const Eigen::VectorXd limited = torque_command_ + (torque_command - torque_command_).cwiseMax(-max_change).cwiseMin(max_change);
+            const double cut = (torque_command - limited).cwiseAbs().maxCoeff();
+            if(cut > 0.0) ++torque_rate_limited_;
+            torque_rate_cut_max_ = std::max(torque_rate_cut_max_, cut);
+            torque_command = limited;
+        }
+        torque_command_ = torque_command;
+        fr3_model_updater_.writeCommand(torque_command);
     
         auto fb = std::make_shared<ActionT::Feedback>();
         fb->is_qp_solved = is_qp_solved;
@@ -477,6 +494,8 @@ void ViveTracker::onStop(StopReason reason)
         reason_str = "aborted";
     }
 
+    if(torque_rate_limited_ > 0) RCLCPP_INFO(node_->get_logger(), "[%s] torque command rate limit: changed the command in %d cycles, by at most %.2f Nm",
+                                             name_.c_str(), torque_rate_limited_, torque_rate_cut_max_);
     RCLCPP_INFO(node_->get_logger(), "[%s] stopped (%s)", name_.c_str(), reason_str);
 }
 

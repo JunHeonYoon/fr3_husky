@@ -115,6 +115,13 @@ private:
     double controller_ori_multiplier_;
     double dual_mobile_null_torque_gain_{100.0};
 
+    // torque command: the hardware interface of the FR3 limits its rate (franka::kMaxTorqueRate); the same limit is applied
+    // here, so that the simulation receives the command the robot receives
+    static constexpr double kMaxTorqueRate = 1000.0; // [Nm/s]
+    Eigen::VectorXd torque_command_;                 // previous torque command; empty: none yet
+    int torque_rate_limited_{0};                     // control cycles in which the limit changed the command
+    double torque_rate_cut_max_{0.0};                // [Nm] largest change of a joint's command by the limit
+
     // initialize mode
     const Eigen::Vector<double, FR3_DOF> HomePose{0., -0.785, 0.0, -2.356, 0.0, 1.571, 0.785};
     ActionT::Goal saved_vive_goal_{};  // saved goal params for auto-resume after init
