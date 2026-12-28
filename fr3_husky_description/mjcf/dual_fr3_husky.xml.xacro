@@ -222,7 +222,7 @@
     <!-- Wheel actuators -->
     <xacro:husky_wheel_actuator prefix="" as_two_wheels="false"/>
 
-    <xacro:include filename="$(find husky_description)/mjcf/sensors.xml.xacro" />
+    <xacro:husky_sensors prefix=""/>
 
     <!-- Arm actuators (left + right) -->
     <xacro:franka_arm_actuator arm_id="$(arg arm_id)" arm_prefix="left" no_prefix="false" control_mode="$(arg control_mode)" />
