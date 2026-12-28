@@ -164,10 +164,6 @@ void ViveTracker::onStart()
 {
     const double current_time = node_->now().seconds();
 
-    {
-        std::lock_guard<std::mutex> lock(tracker_pose_mutex_);
-        for(auto& tracker_pose : controller_poses_) tracker_pose.setIdentity();
-    }
     for(auto& controller_pose_init : controller_poses_init_) controller_pose_init.setIdentity();
     {
         std::lock_guard<std::mutex> lock(joy_mutex_);
