@@ -32,7 +32,7 @@
     <xacro:arg name="as_two_wheels" default="false" />
 
     <!-- Is the end-effector a UMI tip? -->
-    <xacro:arg name="umi_tip" default="true" />
+    <xacro:arg name="umi_tip" default="false" />
 
     <!-- Add Azure Kinect to the Husky Base? -->
     <xacro:arg name="use_azure" default="true" />
@@ -224,7 +224,7 @@
     <!-- Wheel actuators -->
     <xacro:husky_wheel_actuator prefix="" as_two_wheels="$(arg as_two_wheels)"/>
 
-    <xacro:include filename="$(find husky_description)/mjcf/sensors.xml.xacro" />
+    <xacro:husky_sensors prefix=""/>
 
     <!-- Arm actuators (left + right) -->
     <xacro:franka_arm_actuator arm_id="$(arg arm_id)" arm_prefix="left" no_prefix="false" control_mode="$(arg control_mode)" />
