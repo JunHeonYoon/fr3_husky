@@ -13,6 +13,7 @@
 #include <hardware_interface/loaned_command_interface.hpp>
 #include <hardware_interface/loaned_state_interface.hpp>
 #include <franka_semantic_components/franka_robot_model.hpp>
+#include <franka/robot_state.h>
 
 #include "fr3_husky_controller/model/model_updater_base.hpp"
 
@@ -40,6 +41,15 @@ class FR3ModelUpdater final : public ModelUpdaterBase
         bool getHandlesReady() const override { return !robot_handle_.mani_joints.empty(); }
         void setInitFromCurrent();
         void writeCommand(const Eigen::VectorXd& command);
+        void setFrankaRobotStates(std::vector<franka::RobotState*> states)
+        {
+            franka_robot_states_ = std::move(states);
+        }
+        const franka::RobotState* getFrankaRobotState(size_t robot_index) const noexcept
+        {
+            return robot_index < franka_robot_states_.size() ?
+                franka_robot_states_[robot_index] : nullptr;
+        }
 
         bool GripperMove(const std::string robot_name, const double width, const double speed = 0.1);
         bool GripperOpen(const std::string robot_name, const double speed = 0.1)  { return GripperMove(robot_name, 0.08, speed); }
@@ -95,6 +105,8 @@ class FR3ModelUpdater final : public ModelUpdaterBase
         Eigen::MatrixXd M_inv_total_;
         Eigen::VectorXd c_total_;
         Eigen::VectorXd g_total_;
+        // Non-owning pointers exported by physical Franka robot_state interfaces.
+        std::vector<franka::RobotState*> franka_robot_states_;
         
         // ========================================================================
         // ============================= Task Space Data ==========================

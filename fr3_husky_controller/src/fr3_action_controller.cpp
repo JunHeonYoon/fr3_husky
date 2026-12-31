@@ -1,7 +1,28 @@
 #include "fr3_husky_controller/fr3_action_controller.hpp"
 
+#include <time.h>
+#include <cstring>
+
+namespace
+{
+template <class To, class From>
+std::enable_if_t<sizeof(To) == sizeof(From) && std::is_trivially_copyable_v<From> &&
+                     std::is_trivially_copyable_v<To>, To>
+bitCast(const From& source) noexcept
+{
+    To destination{};
+    std::memcpy(&destination, &source, sizeof(To));
+    return destination;
+}
+}  // namespace
+
 namespace fr3_husky_controller 
 {
+FR3ActionController::~FR3ActionController()
+{
+    stopDigitalTwinPublisher();
+}
+
 controller_interface::InterfaceConfiguration FR3ActionController::state_interface_configuration() const 
 {
     controller_interface::InterfaceConfiguration conf;
@@ -134,6 +155,42 @@ CallbackReturn FR3ActionController::on_configure(const rclcpp_lifecycle::State& 
         return CallbackReturn::FAILURE;
     }
 
+    stopDigitalTwinPublisher();
+    digital_twin_command_publisher_.reset();
+    digital_twin_log_publisher_.reset();
+    if (params_.digital_twin_stream_enabled)
+    {
+        if (!has_effort_command_interface_)
+        {
+            LOGE(get_node(), "Digital-twin command streaming requires effort control.");
+            return CallbackReturn::ERROR;
+        }
+        // This is a latest-value control stream, not a log.  A deep DDS
+        // history lets stale commands accumulate and adds avoidable transport
+        // work on the same host as the 1 kHz FCI loop.
+        auto qos = rclcpp::QoS(rclcpp::KeepLast(1)).best_effort().durability_volatile();
+        auto live_publisher = get_node()->create_publisher<fr3_husky_msgs::msg::DigitalTwinCommand>(
+            params_.digital_twin_command_topic, qos);
+        digital_twin_command_publisher_ = std::make_shared<
+            realtime_tools::RealtimePublisher<fr3_husky_msgs::msg::DigitalTwinCommand>>(live_publisher);
+        auto& live_message = digital_twin_command_publisher_->msg_;
+        live_message.controller_name = get_node()->get_name();
+        live_message.joint_names = params_.manipulator_joints;
+        live_message.position.resize(manipulator_dof_);
+        live_message.velocity.resize(manipulator_dof_);
+        live_message.measured_effort.resize(manipulator_dof_);
+        live_message.commanded_effort.resize(manipulator_dof_);
+        live_message.external_effort.resize(manipulator_dof_);
+
+        auto log_qos = rclcpp::QoS(rclcpp::KeepLast(16)).reliable().durability_volatile();
+        digital_twin_log_publisher_ = get_node()->create_publisher<fr3_husky_msgs::msg::DigitalTwinCommandBatch>(
+            params_.digital_twin_command_log_topic, log_qos);
+        digital_twin_log_batch_size_ = static_cast<std::size_t>(params_.digital_twin_log_batch_size);
+        LOGI(get_node(), "Digital-twin streams enabled: live='%s', reliable_log='%s' (batch=%zu).",
+             params_.digital_twin_command_topic.c_str(), params_.digital_twin_command_log_topic.c_str(),
+             digital_twin_log_batch_size_);
+    }
+
     // get sampling time dt_
     if (get_update_rate() == 0)
     {
@@ -148,8 +205,13 @@ CallbackReturn FR3ActionController::on_configure(const rclcpp_lifecycle::State& 
     auto cm_params = param_client->get_parameters({"robot_description"});
     std::string tmp_urdf_xml = cm_params[0].value_to_string();
 
-    // When using MuJoCo, do not use franka sementic segment
-    use_franka_model_ = (tmp_urdf_xml.find("mujoco_ros_hardware/MujocoHardwareInterface") == std::string::npos);
+    // Only physical FrankaHardwareInterface exports the Franka semantic model
+    // state interfaces. MuJoCo and mock hardware use the Pinocchio fallback.
+    const bool uses_mujoco =
+        tmp_urdf_xml.find("mujoco_ros_hardware/MujocoHardwareInterface") != std::string::npos;
+    const bool uses_mock =
+        tmp_urdf_xml.find("mock_components/GenericSystem") != std::string::npos;
+    use_franka_model_ = !uses_mujoco && !uses_mock;
     LOGW(get_node(), "Franka model: %s", use_franka_model_ ? "available" : "unavailable (pinocchio fallback)");
 
     // Initialize Franka semantic components (only if HW exports robot_model)
@@ -163,23 +225,16 @@ CallbackReturn FR3ActionController::on_configure(const rclcpp_lifecycle::State& 
         }
     }
 
-    pinocchio::Model pin_model;
-    pinocchio::urdf::buildModelFromXML(tmp_urdf_xml, pin_model);
-    pinocchio::Data pin_data = pinocchio::Data(pin_model);
-
-    bool has_hand = false;
-    bool has_mobile = false;
-    bool has_azure = false;
-    bool has_d435i = false;
-
-    for (const auto& frame : pin_model.frames)
-    {
-        if (frame.name.find("hand") != std::string::npos) has_hand = true;
-        if (frame.name.find("wheel") != std::string::npos) has_mobile = true;
-        if (frame.name.find("azure") != std::string::npos) has_azure = true;
-        if (frame.name.find("d435i") != std::string::npos) has_d435i = true;
-        if (has_hand && has_mobile && has_azure && has_d435i) break;
-    }
+    // Feature presence is sufficient here. Avoid constructing a second
+    // Pinocchio model: the FR3 libfranka and the system Pinocchio package use
+    // incompatible ABIs on this host and cannot safely coexist in one process.
+    const bool has_hand =
+        tmp_urdf_xml.find("fr3_hand") != std::string::npos ||
+        tmp_urdf_xml.find("fr3_leftfinger") != std::string::npos;
+    const bool has_mobile =
+        tmp_urdf_xml.find("front_left_wheel_joint") != std::string::npos;
+    const bool has_azure = tmp_urdf_xml.find("azure") != std::string::npos;
+    const bool has_d435i = tmp_urdf_xml.find("d435i") != std::string::npos;
 
     // initialize dyros_robot_data & controller
     const std::string description_pkg = ament_index_cpp::get_package_share_directory("fr3_husky_description");
@@ -339,6 +394,7 @@ CallbackReturn FR3ActionController::on_activate(const rclcpp_lifecycle::State& /
             handle.state[kEffortIndex] = state_by_type[kEffortIndex][i];
     }
     model_updater_->setRobotHandles(std::move(robot_handle));
+    digital_twin_command_handles_ = cmd_by_type;
 
     // Assign Franka semantic component state interfaces
     if (use_franka_model_)
@@ -350,11 +406,33 @@ CallbackReturn FR3ActionController::on_activate(const rclcpp_lifecycle::State& /
                 model->assign_loaned_state_interfaces(state_interfaces_);
             }
             model_updater_->setFrankaModel(&franka_robot_model_);
+
+            std::vector<franka::RobotState*> robot_states;
+            robot_states.reserve(params_.robot_name.size());
+            for (const auto& robot_name : params_.robot_name)
+            {
+                const std::string expected = robot_name + "_" + arm_id_ + "/robot_state";
+                const auto state_interface = std::find_if(
+                    state_interfaces_.begin(), state_interfaces_.end(),
+                    [&expected](const auto& interface) { return interface.get_name() == expected; });
+                if (state_interface == state_interfaces_.end())
+                    throw std::runtime_error("missing Franka state interface " + expected);
+                auto* state = bitCast<franka::RobotState*>(state_interface->get_value());
+                if (state == nullptr)
+                    throw std::runtime_error("null Franka state pointer in " + expected);
+                robot_states.push_back(state);
+            }
+            model_updater_->setFrankaRobotStates(std::move(robot_states));
         }
         catch (const std::exception & e)
         {
+            model_updater_->setFrankaRobotStates({});
             LOGW(get_node(), "Franka semantic component state interfaces not available (%s).", e.what());
         }
+    }
+    else
+    {
+        model_updater_->setFrankaRobotStates({});
     }
 
     is_halted_ = false;
@@ -364,12 +442,16 @@ CallbackReturn FR3ActionController::on_activate(const rclcpp_lifecycle::State& /
     model_updater_->updateRobotData();
     model_updater_->setInitFromCurrent();
     control_start_time_ = play_time_;
+    digital_twin_cycle_id_ = 0;
+    startDigitalTwinPublisher();
 
     return CallbackReturn::SUCCESS;
 }
 
 controller_interface::CallbackReturn FR3ActionController::on_deactivate(const rclcpp_lifecycle::State& /*previous_state*/) 
 {
+    stopDigitalTwinPublisher();
+    if (model_updater_) model_updater_->setFrankaRobotStates({});
     if (!is_halted_)
     {
         if (model_updater_) model_updater_->haltCommands();
@@ -479,6 +561,8 @@ controller_interface::return_type FR3ActionController::update(const rclcpp::Time
         if (idle_control_) idle_control_->compute(time, period);
     }
 
+    publishDigitalTwinCommand(time);
+
     struct timespec update_end_ts;
     clock_gettime(CLOCK_MONOTONIC, &update_end_ts);
     const double elapsed_ms = static_cast<double>(update_end_ts.tv_sec  - update_start_ts.tv_sec)  * 1e3
@@ -508,6 +592,183 @@ controller_interface::return_type FR3ActionController::update(const rclcpp::Time
     }
 
     return controller_interface::return_type::OK;
+}
+
+void FR3ActionController::publishDigitalTwinCommand(const rclcpp::Time& time)
+{
+    if (!digital_twin_command_publisher_ || !digital_twin_log_publisher_ || !model_updater_ ||
+        digital_twin_command_handles_.size() != manipulator_dof_ ||
+        manipulator_dof_ > kDigitalTwinMaxDof || !digital_twin_publisher_running_.load(std::memory_order_relaxed))
+    {
+        return;
+    }
+
+    const auto cycle_id = digital_twin_cycle_id_++;
+    DigitalTwinCommandSample sample;
+    sample.stamp_ns = time.nanoseconds();
+    sample.cycle_id = cycle_id;
+    sample.monotonic_time_ns = monotonicNowNs();
+    sample.size = manipulator_dof_;
+    for (size_t i = 0; i < manipulator_dof_; ++i)
+    {
+        sample.position[i] = model_updater_->q_total_(static_cast<Eigen::Index>(i));
+        sample.velocity[i] = model_updater_->qdot_total_(static_cast<Eigen::Index>(i));
+        sample.measured_effort[i] = model_updater_->torque_total_(static_cast<Eigen::Index>(i));
+        sample.commanded_effort[i] = digital_twin_command_handles_[i].get().get_value();
+    }
+    const auto& desired_position = model_updater_->getJointReferencePosition();
+    const auto& desired_velocity = model_updater_->getJointReferenceVelocity();
+    sample.joint_reference_valid = model_updater_->hasValidJointReference() &&
+        desired_position.size() == static_cast<Eigen::Index>(manipulator_dof_) &&
+        desired_velocity.size() == static_cast<Eigen::Index>(manipulator_dof_);
+    if (sample.joint_reference_valid)
+    {
+        for (std::size_t i = 0; i < manipulator_dof_; ++i)
+        {
+            sample.desired_position[i] = desired_position(static_cast<Eigen::Index>(i));
+            sample.desired_velocity[i] = desired_velocity(static_cast<Eigen::Index>(i));
+        }
+    }
+    if (use_franka_model_)
+    {
+        constexpr std::size_t kFr3Dof = 7;
+        for (std::size_t robot = 0; robot < franka_robot_model_.size(); ++robot)
+        {
+            const auto external = franka_robot_model_[robot]->getExternalTorqueVector();
+            for (std::size_t joint = 0; joint < kFr3Dof; ++joint)
+            {
+                const auto index = robot * kFr3Dof + joint;
+                if (index < sample.size) sample.external_effort[index] = external[joint];
+            }
+        }
+    }
+    // The best-effort stream is the low-latency control path.  Publish it even
+    // if the independent reliable logging queue is temporarily saturated.
+    const auto live_divisor =
+        static_cast<std::uint64_t>(params_.digital_twin_publish_divisor);
+    if ((cycle_id % live_divisor) == 0 && digital_twin_command_publisher_->trylock())
+    {
+        auto& message = digital_twin_command_publisher_->msg_;
+        message.stamp = time;
+        message.cycle_id = sample.cycle_id;
+        message.monotonic_time_ns = sample.monotonic_time_ns;
+        for (std::size_t i = 0; i < sample.size; ++i)
+        {
+            message.position[i] = sample.position[i];
+            message.velocity[i] = sample.velocity[i];
+            message.measured_effort[i] = sample.measured_effort[i];
+            message.commanded_effort[i] = sample.commanded_effort[i];
+            message.external_effort[i] = sample.external_effort[i];
+        }
+        digital_twin_command_publisher_->unlockAndPublish();
+    }
+
+    const auto write = digital_twin_queue_write_.load(std::memory_order_relaxed);
+    const auto read = digital_twin_queue_read_.load(std::memory_order_acquire);
+    if (write - read >= kDigitalTwinQueueCapacity)
+    {
+        digital_twin_queue_dropped_.fetch_add(1, std::memory_order_relaxed);
+        return;
+    }
+    digital_twin_command_queue_[write % kDigitalTwinQueueCapacity] = sample;
+    digital_twin_queue_write_.store(write + 1, std::memory_order_release);
+}
+
+void FR3ActionController::startDigitalTwinPublisher()
+{
+    if (!digital_twin_log_publisher_ || digital_twin_publisher_running_.exchange(true)) return;
+    digital_twin_queue_write_.store(0, std::memory_order_relaxed);
+    digital_twin_queue_read_.store(0, std::memory_order_relaxed);
+    digital_twin_queue_dropped_.store(0, std::memory_order_relaxed);
+    digital_twin_publisher_thread_ = std::thread(&FR3ActionController::digitalTwinPublisherLoop, this);
+}
+
+void FR3ActionController::stopDigitalTwinPublisher()
+{
+    digital_twin_publisher_running_.store(false, std::memory_order_release);
+    if (digital_twin_publisher_thread_.joinable()) digital_twin_publisher_thread_.join();
+    const auto dropped = digital_twin_queue_dropped_.load(std::memory_order_relaxed);
+    if (dropped > 0 && get_node())
+    {
+        RCLCPP_WARN(get_node()->get_logger(),
+            "Digital-twin SPSC queue dropped %lu controller samples.",
+            static_cast<unsigned long>(dropped));
+    }
+}
+
+void FR3ActionController::digitalTwinPublisherLoop()
+{
+    fr3_husky_msgs::msg::DigitalTwinCommandBatch message;
+    message.controller_name = get_node()->get_name();
+    message.joint_names = params_.manipulator_joints;
+
+    while (digital_twin_publisher_running_.load(std::memory_order_acquire) ||
+           digital_twin_queue_read_.load(std::memory_order_relaxed) <
+             digital_twin_queue_write_.load(std::memory_order_acquire))
+    {
+        auto read = digital_twin_queue_read_.load(std::memory_order_relaxed);
+        const auto write = digital_twin_queue_write_.load(std::memory_order_acquire);
+        if (read == write)
+        {
+            std::this_thread::sleep_for(std::chrono::microseconds(100));
+            continue;
+        }
+        if (digital_twin_publisher_running_.load(std::memory_order_acquire) &&
+            write - read < digital_twin_log_batch_size_)
+        {
+            // Logging may lag by one small batch; the separate live stream
+            // remains latest-value-first and is never held for batching.
+            std::this_thread::sleep_for(std::chrono::microseconds(200));
+            continue;
+        }
+        const auto count = static_cast<std::size_t>(std::min<std::uint64_t>(
+            write - read, digital_twin_log_batch_size_));
+        const auto flat_size = count * manipulator_dof_;
+        message.sample_count = static_cast<std::uint32_t>(count);
+        message.cumulative_samples_dropped =
+            digital_twin_queue_dropped_.load(std::memory_order_relaxed);
+        message.sample_stamp.resize(count);
+        message.cycle_id.resize(count);
+        message.monotonic_time_ns.resize(count);
+        message.position.resize(flat_size);
+        message.velocity.resize(flat_size);
+        message.measured_effort.resize(flat_size);
+        message.commanded_effort.resize(flat_size);
+        message.external_effort.resize(flat_size);
+        message.joint_reference_valid.resize(count);
+        message.desired_position.resize(flat_size);
+        message.desired_velocity.resize(flat_size);
+        for (std::size_t batch_index = 0; batch_index < count; ++batch_index)
+        {
+            const auto& sample = digital_twin_command_queue_[(read + batch_index) % kDigitalTwinQueueCapacity];
+            message.sample_stamp[batch_index] = rclcpp::Time(sample.stamp_ns);
+            message.cycle_id[batch_index] = sample.cycle_id;
+            message.monotonic_time_ns[batch_index] = sample.monotonic_time_ns;
+            message.joint_reference_valid[batch_index] = sample.joint_reference_valid;
+            for (std::size_t i = 0; i < sample.size; ++i)
+            {
+                const auto flat_index = batch_index * manipulator_dof_ + i;
+                message.position[flat_index] = sample.position[i];
+                message.velocity[flat_index] = sample.velocity[i];
+                message.measured_effort[flat_index] = sample.measured_effort[i];
+                message.commanded_effort[flat_index] = sample.commanded_effort[i];
+                message.external_effort[flat_index] = sample.external_effort[i];
+                message.desired_position[flat_index] = sample.desired_position[i];
+                message.desired_velocity[flat_index] = sample.desired_velocity[i];
+            }
+        }
+        message.stamp = message.sample_stamp.back();
+        digital_twin_log_publisher_->publish(message);
+        digital_twin_queue_read_.store(read + count, std::memory_order_release);
+    }
+}
+
+std::uint64_t FR3ActionController::monotonicNowNs()
+{
+    struct timespec stamp;
+    clock_gettime(CLOCK_MONOTONIC, &stamp);
+    return static_cast<std::uint64_t>(stamp.tv_sec) * 1'000'000'000ULL +
+           static_cast<std::uint64_t>(stamp.tv_nsec);
 }
 
 bool FR3ActionController::loadDRCGains(std::shared_ptr<drc::Manipulator::RobotController> robot_controller)

@@ -33,6 +33,25 @@ void ModelUpdaterBase::setInterfaceFlags(bool has_position_state_interface,
     has_effort_command_interface_ = has_effort_command_interface;
 }
 
+void ModelUpdaterBase::setJointReference(const Eigen::VectorXd& position,
+                                         const Eigen::VectorXd& velocity)
+{
+    if (position.size() != static_cast<Eigen::Index>(manipulator_dof_) ||
+        velocity.size() != static_cast<Eigen::Index>(manipulator_dof_))
+    {
+        joint_reference_valid_ = false;
+        return;
+    }
+    joint_reference_position_ = position;
+    joint_reference_velocity_ = velocity;
+    joint_reference_valid_ = true;
+}
+
+void ModelUpdaterBase::clearJointReference()
+{
+    joint_reference_valid_ = false;
+}
+
 
 bool ModelUpdaterBase::initialize(size_t num_robots,
                                   size_t manipulator_dof,
@@ -45,6 +64,10 @@ bool ModelUpdaterBase::initialize(size_t num_robots,
     dt_ = dt;
     robot_names_ = robot_names;
     ee_names_ = ee_names;
+
+    joint_reference_position_ = Eigen::VectorXd::Zero(manipulator_dof_);
+    joint_reference_velocity_ = Eigen::VectorXd::Zero(manipulator_dof_);
+    joint_reference_valid_ = false;
 
     halt_initialized_ = false;
     halt_position_.clear();
