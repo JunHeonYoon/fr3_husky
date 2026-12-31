@@ -519,6 +519,16 @@ def _launch_setup(context, *args, **kwargs):
             ))
 
 
+    if use_mujoco.lower() == 'true':
+        nodes.append(Node(
+            package='fr3_husky_controller',
+            executable='apply_mujoco_parameters.py',
+            name='mujoco_dynamics_loader',
+            namespace=namespace,
+            parameters=[{'robot_sides': robot_sides}],
+            output='screen',
+        ))
+
     return nodes
 
 

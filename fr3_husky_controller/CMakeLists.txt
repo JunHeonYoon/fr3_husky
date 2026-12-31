@@ -184,6 +184,7 @@ install(DIRECTORY config launch rviz
 )
 install(PROGRAMS
   scripts/digital_twin_supervisor.py
+  scripts/apply_mujoco_parameters.py
   DESTINATION lib/${PROJECT_NAME}
 )
 
