@@ -80,10 +80,12 @@ def _launch_setup(context, *args, **kwargs):
         urdf_path    = os.path.join(pkg_desc, 'robots', 'dual_fr3.urdf.xacro')
         srdf_path    = os.path.join(pkg_desc, 'robots', 'dual_fr3.srdf.xacro')
         urdf_mappings = {
-            'ros2_control': 'false', 'with_sc': 'false', 'fix_finger': 'false',
+            'ros2_control': 'false', 'with_sc': 'true', 'fix_finger': 'false',
             'hand': load_gripper, 'mobile': load_mobile,
         }
-        srdf_mappings = {'hand': load_gripper, 'mobile': load_mobile}
+        srdf_mappings = {
+            'with_sc': 'true', 'hand': load_gripper, 'mobile': load_mobile,
+        }
         config_subdir        = 'dual'
         controllers_yaml_rel = os.path.join('config', 'dual', 'dual_fr3_controllers.yaml')
         jsp_sources          = ['dual_fr3/joint_states']
@@ -96,10 +98,13 @@ def _launch_setup(context, *args, **kwargs):
         urdf_path    = os.path.join(pkg_desc, 'robots', 'single_fr3.urdf.xacro')
         srdf_path    = os.path.join(pkg_desc, 'robots', 'single_fr3.srdf.xacro')
         urdf_mappings = {
-            'ros2_control': 'false', 'with_sc': 'false', 'fix_finger': 'false',
+            'ros2_control': 'false', 'with_sc': 'true', 'fix_finger': 'false',
             'side': robot_side, 'hand': load_gripper, 'mobile': load_mobile,
         }
-        srdf_mappings = {'side': robot_side, 'hand': load_gripper, 'mobile': load_mobile}
+        srdf_mappings = {
+            'with_sc': 'true', 'side': robot_side, 'hand': load_gripper,
+            'mobile': load_mobile,
+        }
         config_subdir        = robot_side
         controllers_yaml_rel = os.path.join('config', robot_side, 'single_fr3_controllers.yaml')
         jsp_sources          = [f'{robot_side}_fr3/joint_states']
