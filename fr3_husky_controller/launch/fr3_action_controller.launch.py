@@ -1,11 +1,12 @@
 import os
+from datetime import datetime
 import yaml
 import tempfile
 import xacro
 
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
-from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription, OpaqueFunction, Shutdown
+from launch.actions import DeclareLaunchArgument, ExecuteProcess, IncludeLaunchDescription, OpaqueFunction, Shutdown
 from launch.conditions import IfCondition, UnlessCondition
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration, PathJoinSubstitution, PythonExpression
@@ -55,20 +56,33 @@ def _normalize_robot_sides(robot_sides):
     return normalized
 
 
+def _absolute_namespace(raw_value):
+    value = raw_value.strip().strip('/')
+    return f'/{value}' if value else ''
+
+
 def _launch_setup(context, *args, **kwargs):
+    overrides = kwargs.get('overrides', {})
+    digital_twin_role = kwargs.get('digital_twin_role', 'standalone')
+
+    def setting(name):
+        return str(overrides[name]) if name in overrides else LaunchConfiguration(name).perform(context)
+
     robot_sides = _normalize_robot_sides(
-        _parse_robot_side(LaunchConfiguration('robot_side').perform(context))
+        _parse_robot_side(setting('robot_side'))
     )
-    use_mujoco           = LaunchConfiguration('use_mujoco').perform(context)
-    load_gripper         = LaunchConfiguration('load_gripper').perform(context)
-    load_mobile          = LaunchConfiguration('load_mobile').perform(context)
-    load_azure           = LaunchConfiguration('load_azure').perform(context)
-    load_d435i           = LaunchConfiguration('load_d435i').perform(context)
-    use_fake_hardware    = LaunchConfiguration('use_fake_hardware').perform(context)
-    fake_sensor_commands = LaunchConfiguration('fake_sensor_commands').perform(context)
-    namespace            = LaunchConfiguration('namespace').perform(context)
-    launch_rviz          = LaunchConfiguration('launch_rviz').perform(context)
-    launch_move_group    = LaunchConfiguration('launch_move_group').perform(context)
+    use_mujoco           = setting('use_mujoco')
+    load_gripper         = setting('load_gripper')
+    load_mobile          = setting('load_mobile')
+    load_azure           = setting('load_azure')
+    load_d435i           = setting('load_d435i')
+    use_fake_hardware    = setting('use_fake_hardware')
+    fake_sensor_commands = setting('fake_sensor_commands')
+    namespace            = setting('namespace')
+    frame_prefix         = setting('frame_prefix')
+    enable_mujoco_viewer = setting('enable_mujoco_viewer')
+    launch_rviz          = setting('launch_rviz')
+    launch_move_group    = setting('launch_move_group')
 
     if not robot_sides:
         raise RuntimeError("robot_side must be 'left', 'right', or 'dual'.")
@@ -120,20 +134,97 @@ def _launch_setup(context, *args, **kwargs):
     #  controller_manager parameters 
     cm_params = [controllers_yaml, {'robot_description': robot_description}]
     if use_mujoco.lower() == 'true':
-        xacro_args = f' hand:={load_gripper} mobile:={load_mobile} use_azure:={load_azure} use_d435i:={load_d435i}'
+        digital_twin_parameters = {}
+        if digital_twin_role == 'simulation':
+            twin_config_path = setting('twin_config')
+            if not os.path.isabs(twin_config_path):
+                twin_config_path = os.path.join(pkg_ctrl, twin_config_path)
+            with open(twin_config_path, encoding='utf-8') as config_file:
+                twin_config = yaml.safe_load(config_file) or {}
+            digital_twin_parameters = twin_config.get('mujoco_digital_twin', {}).get(
+                'ros__parameters', {})
+        actuator_history_samples = int(
+            digital_twin_parameters.get('actuator_history_samples', 32))
+        xacro_args = (
+            f' hand:={load_gripper} mobile:={load_mobile}'
+            f' use_azure:={load_azure} use_d435i:={load_d435i}')
+        xacro_args += f' actuator_history_samples:={actuator_history_samples}'
         if not is_dual:
             xacro_args += f' side:={robot_sides[0]}'
         cm_params.extend([
             {'mujoco_scene_xacro_path': mjcf_path},
             {'mujoco_scene_xacro_args': xacro_args},
+            {'mujoco_ros_namespace': _absolute_namespace(namespace)},
+            {'mujoco_frame_prefix': frame_prefix},
+            {'mujoco_enable_viewer': enable_mujoco_viewer.lower() == 'true'},
         ])
-    controller_prefix = 'taskset -c 2,3' if use_mujoco.lower() == 'false' else None
+        if digital_twin_role == 'simulation':
+            ghost_color = digital_twin_parameters.get(
+                'ghost_color_rgba', [1.0, 0.1, 0.05, 0.28])
+            if len(ghost_color) != 4:
+                raise RuntimeError('mujoco_digital_twin.ghost_color_rgba must have four values')
+            cm_params.extend([
+                {'mujoco_enable_camera_publishing': bool(
+                    digital_twin_parameters.get('enable_camera_publishing', False))},
+                {'mujoco_camera_publish_rate': float(
+                    digital_twin_parameters.get('camera_publish_rate_hz', 30.0))},
+                {'mujoco_camera_publish_pointcloud': bool(
+                    digital_twin_parameters.get('publish_pointcloud', False))},
+                {'mujoco_ghost_overlay_enabled': bool(
+                    digital_twin_parameters.get('ghost_overlay_enabled', True))},
+                # This is intentionally the root-namespace real JointState,
+                # never the namespaced /mujoco/... digital-twin JointState.
+                {'mujoco_ghost_joint_state_topic': str(
+                    digital_twin_parameters.get(
+                        'ghost_joint_state_topic', f'/{joint_states_topic}'))},
+                {'mujoco_ghost_update_rate_hz': float(
+                    digital_twin_parameters.get('ghost_update_rate_hz', 60.0))},
+                {'mujoco_ghost_state_timeout_ms': float(
+                    digital_twin_parameters.get('ghost_state_timeout_ms', 100.0))},
+                {'mujoco_ghost_color_rgba': [float(value) for value in ghost_color]},
+            ])
+    # Keep the two real-time FCI workers on separate physical P-cores.  On the
+    # robot PC, logical CPUs 2 and 3 are sibling hyperthreads of one core, so
+    # the old ``2,3`` mask made both 1 kHz robot loops contend for one core.
+    # The digital-twin controller is isolated on E-cores so rendering/physics
+    # and online identification cannot perturb the FCI deadline path.
+    if use_mujoco.lower() == 'false':
+        controller_prefix = 'taskset -c 2,4'
+    elif digital_twin_role == 'simulation':
+        # Keep the MuJoCo workload away from the dedicated FR3 Ethernet IRQs.
+        # On the Husky RCU, left/right FCI IRQs occupy CPUs 18-31 (plus a few
+        # P-cores); CPUs 14-17 are outside those IRQ affinity masks.
+        controller_prefix = 'taskset -c 14-17'
+    else:
+        controller_prefix = None
+
+    # joint_state_broadcaster publishes a frame_id in addition to the namespaced
+    # topic.  Override its default ("base_link") so simulated messages refer to
+    # the same prefixed TF tree as the simulated robot_state_publisher.
+    jsb_namespace = _absolute_namespace(namespace)
+    jsb_node_name = f'{jsb_namespace}/joint_state_broadcaster' if jsb_namespace else '/joint_state_broadcaster'
+    jsb_frame_id = f'{frame_prefix}base_link' if frame_prefix else 'base_link'
+    with tempfile.NamedTemporaryFile(
+        mode='w', prefix='fr3_joint_state_broadcaster_', suffix='.yaml', delete=False
+    ) as jsb_param_file:
+        yaml.safe_dump(
+            {jsb_node_name: {'ros__parameters': {'frame_id': jsb_frame_id}}},
+            jsb_param_file,
+        )
+        jsb_param_path = jsb_param_file.name
 
     #  robot_state_publisher: direct subscription when using MuJoCo 
     rsp_remappings = [('joint_states', joint_states_topic)] if use_mujoco.lower() == 'true' else []
+    if digital_twin_role == 'simulation':
+        # tf2 broadcasters use absolute /tf names internally.  Keep the
+        # prefixed MuJoCo tree off the physical MoveIt /tf stream; otherwise
+        # MoveIt tries to resolve both disconnected robot trees.
+        rsp_remappings.extend([('/tf', 'tf'), ('/tf_static', 'tf_static')])
 
     #  Controller / Broadcaster names
-    main_controller = 'dual_fr3_action_controller' if is_dual else f'{robot_sides[0]}_fr3_action_controller'
+    action_controller = 'dual_fr3_action_controller' if is_dual else f'{robot_sides[0]}_fr3_action_controller'
+    digital_twin_controller = 'dual_fr3_digital_twin_controller' if is_dual else f'{robot_sides[0]}_fr3_digital_twin_controller'
+    main_controller = digital_twin_controller if digital_twin_role == 'simulation' else action_controller
     franka_broadcaster_names = (
         ['left_franka_robot_state_broadcaster', 'right_franka_robot_state_broadcaster']
         if is_dual
@@ -156,12 +247,49 @@ def _launch_setup(context, *args, **kwargs):
             parameters=[{'robot_description': robot_description}],
         ))
 
+    controller_spawner_args = [main_controller, '--controller-manager-timeout', '60']
+    if digital_twin_role in ('real', 'simulation'):
+        if digital_twin_role == 'real':
+            twin_config_path = setting('twin_config')
+            if not os.path.isabs(twin_config_path):
+                twin_config_path = os.path.join(pkg_ctrl, twin_config_path)
+            with open(twin_config_path, encoding='utf-8') as config_file:
+                twin_config = yaml.safe_load(config_file) or {}
+            transport_parameters = twin_config.get('digital_twin_transport', {}).get(
+                'ros__parameters', {})
+            override_parameters = {
+                'digital_twin_stream_enabled': True,
+                'digital_twin_publish_divisor': int(
+                    transport_parameters.get('live_publish_divisor', 4)),
+            }
+        else:
+            override_parameters = {
+                'joints': [
+                    f'{side}_fr3_joint{joint}'
+                    for side in robot_sides for joint in range(1, 8)],
+                'feedback_log_topic': '/mujoco/digital_twin/state_batch',
+            }
+        with tempfile.NamedTemporaryFile(
+            mode='w', prefix='fr3_twin_controller_', suffix='.yaml', delete=False
+        ) as digital_twin_param_file:
+            yaml.safe_dump(
+                {f'/**/{main_controller}': {'ros__parameters': override_parameters}},
+                digital_twin_param_file,
+            )
+            controller_spawner_args += ['--param-file', digital_twin_param_file.name]
+        if digital_twin_role == 'simulation':
+            controller_spawner_args += [
+                '--controller-type', 'fr3_husky_controller/DigitalTwinController']
+
     nodes += [
         Node(
             package='robot_state_publisher',
             executable='robot_state_publisher',
             namespace=namespace,
-            parameters=[{'robot_description': robot_description}],
+            parameters=[
+                {'robot_description': robot_description},
+                {'frame_prefix': frame_prefix},
+            ],
             remappings=rsp_remappings,
             output='screen',
         ),
@@ -184,20 +312,24 @@ def _launch_setup(context, *args, **kwargs):
             namespace=namespace,
             parameters=[{'source_list': jsp_sources, 'rate': 30}],
             output='screen',
-            condition=UnlessCondition(PythonExpression(["'", LaunchConfiguration('use_mujoco'), "' == 'true'"])),
+            condition=UnlessCondition(use_mujoco),
         ),
         Node(
             package='controller_manager',
             executable='spawner',
             namespace=namespace,
-            arguments=['joint_state_broadcaster', '--controller-manager-timeout', '60'],
+            arguments=[
+                'joint_state_broadcaster',
+                '--controller-manager-timeout', '60',
+                '--param-file', jsb_param_path,
+            ],
             output='screen',
         ),
         Node(
             package='controller_manager',
             executable='spawner',
             namespace=namespace,
-            arguments=[main_controller, '--controller-manager-timeout', '60'],
+            arguments=controller_spawner_args,
             output='screen',
         ),
     ]
@@ -212,8 +344,8 @@ def _launch_setup(context, *args, **kwargs):
                 arguments=[broadcaster_name],
                 output='screen',
                 condition=IfCondition(PythonExpression([
-                    "'", LaunchConfiguration('use_fake_hardware'), "' == 'false' and '",
-                    LaunchConfiguration('use_mujoco'), "' != 'true'",
+                    "'", use_fake_hardware, "' == 'false' and '",
+                    use_mujoco, "' != 'true'",
                 ])),
             )
         )
@@ -233,8 +365,8 @@ def _launch_setup(context, *args, **kwargs):
                     'hand_prefix': side,
                 }.items(),
                 condition=IfCondition(PythonExpression([
-                    "'", LaunchConfiguration('load_gripper'), "' == 'true' and '",
-                    LaunchConfiguration('use_mujoco'), "' != 'true'",
+                    "'", load_gripper, "' == 'true' and '",
+                    use_mujoco, "' != 'true'",
                 ])),
             )
         )
@@ -247,10 +379,16 @@ def _launch_setup(context, *args, **kwargs):
         if is_dual:
             urdf_mg_path = os.path.join(pkg_desc, 'robots', 'dual_fr3.urdf.xacro')
             srdf_path    = os.path.join(pkg_desc, 'robots', 'dual_fr3.srdf.xacro')
-            model_map    = {'with_sc': 'false', 'hand': load_gripper, 'mobile': load_mobile,
-                            'use_azure': load_azure, 'use_d435i': load_d435i}
-            urdf_mg_map  = {**model_map, 'ros2_control': 'false', 'fix_finger': 'false'}
-            srdf_map     = model_map
+
+            urdf_mg_map  = {
+                'ros2_control': 'false', 'with_sc': 'false', 'fix_finger': 'false',
+                'hand': load_gripper, 'mobile': load_mobile,
+                'use_azure': load_azure, 'use_d435i': load_d435i,
+            }
+            srdf_map     = {
+                'with_sc': 'false', 'hand': load_gripper, 'mobile': load_mobile,
+                'use_azure': load_azure, 'use_d435i': load_d435i,
+            }
             cfg_sub      = 'dual'
             ctrl_yaml    = os.path.join('config', 'dual', 'dual_fr3_controllers.yaml')
             jsp_src      = ['dual_fr3/joint_states']
@@ -263,11 +401,16 @@ def _launch_setup(context, *args, **kwargs):
             robot_side   = robot_sides[0]
             urdf_mg_path = os.path.join(pkg_desc, 'robots', 'single_fr3.urdf.xacro')
             srdf_path    = os.path.join(pkg_desc, 'robots', 'single_fr3.srdf.xacro')
-            model_map    = {'side': robot_side, 'with_sc': 'false', 'hand': load_gripper,
-                            'mobile': load_mobile, 'use_azure': load_azure,
-                            'use_d435i': load_d435i}
-            urdf_mg_map  = {**model_map, 'ros2_control': 'false', 'fix_finger': 'false'}
-            srdf_map     = model_map
+            urdf_mg_map  = {
+                'ros2_control': 'false', 'with_sc': 'true', 'fix_finger': 'false',
+                'side': robot_side, 'hand': load_gripper, 'mobile': load_mobile,
+                'use_azure': load_azure, 'use_d435i': load_d435i,
+            }
+            srdf_map     = {
+                'with_sc': 'true', 'side': robot_side, 'hand': load_gripper,
+                'mobile': load_mobile, 'use_azure': load_azure,
+                'use_d435i': load_d435i,
+            }
             cfg_sub      = robot_side
             ctrl_yaml    = os.path.join('config', robot_side, 'single_fr3_controllers.yaml')
             jsp_src      = [f'{robot_side}_fr3/joint_states']
@@ -375,21 +518,143 @@ def _launch_setup(context, *args, **kwargs):
                 output='screen',
             ))
 
+
     return nodes
+
+
+def _twin_or_single_setup(context, *args, **kwargs):
+    use_twin = LaunchConfiguration('use_twin').perform(context).lower() == 'true'
+    if not use_twin:
+        return _launch_setup(context, *args, **kwargs)
+
+    if LaunchConfiguration('use_mujoco').perform(context).lower() == 'true':
+        raise RuntimeError('use_twin:=true and use_mujoco:=true are mutually exclusive. '
+                           'Normal use_mujoco mode intentionally keeps legacy root names.')
+    if LaunchConfiguration('namespace').perform(context).strip('/'):
+        raise RuntimeError('Digital-twin mode reserves the root graph for the real robot; '
+                           'launch with namespace:="".')
+
+    def current(name):
+        return LaunchConfiguration(name).perform(context)
+
+    common = {
+        name: current(name)
+        for name in (
+            'robot_side', 'load_gripper', 'load_mobile', 'load_azure',
+            'load_d435i', 'fake_sensor_commands', 'twin_config')
+    }
+    real = _launch_setup(
+        context,
+        overrides={
+            **common, 'namespace': '', 'frame_prefix': '', 'use_mujoco': 'false',
+            'use_fake_hardware': current('use_fake_hardware'),
+            'enable_mujoco_viewer': 'false', 'launch_rviz': current('launch_rviz'),
+            'launch_move_group': current('launch_move_group')},
+        digital_twin_role='real')
+    simulation = _launch_setup(
+        context,
+        overrides={
+            **common, 'namespace': 'mujoco', 'frame_prefix': 'mujoco/',
+            'use_mujoco': 'true', 'use_fake_hardware': 'false',
+            'enable_mujoco_viewer': current('enable_mujoco_viewer'),
+            'launch_rviz': 'false', 'launch_move_group': 'false'},
+        digital_twin_role='simulation')
+
+    twin_config_path = LaunchConfiguration('twin_config').perform(context)
+    if not os.path.isabs(twin_config_path):
+        twin_config_path = os.path.join(
+            get_package_share_directory('fr3_husky_controller'), twin_config_path)
+    if not os.path.isfile(twin_config_path):
+        raise RuntimeError(f'Digital-twin config not found: {twin_config_path}')
+    with open(twin_config_path, encoding='utf-8') as config_file:
+        twin_config = yaml.safe_load(config_file) or {}
+    recording = twin_config.get('recording_config', {}).get('ros__parameters', {})
+
+    robot_sides = _normalize_robot_sides(
+        _parse_robot_side(LaunchConfiguration('robot_side').perform(context)))
+    is_dual = len(robot_sides) == 2
+    load_gripper = LaunchConfiguration('load_gripper').perform(context).lower() == 'true'
+    real_controller = 'dual_fr3_action_controller' if is_dual else f'{robot_sides[0]}_fr3_action_controller'
+    sim_controller = 'dual_fr3_digital_twin_controller' if is_dual else f'{robot_sides[0]}_fr3_digital_twin_controller'
+    arm_joint_names = [
+        f'{side}_fr3_joint{joint}'
+        for side in robot_sides for joint in range(1, 8)]
+    gripper_joint_names = [
+        f'{side}_fr3_finger_joint{finger}'
+        for side in robot_sides for finger in range(1, 3)] if load_gripper else []
+    # This is the arm-only FR3 launch.  load_mobile selects the stationary Husky
+    # support model/geometry; it does not mean that the Husky is being driven.
+    # Consequently no wheel or odometry source is required for twin startup or
+    # re-synchronization.  Moving-base operation belongs to the separate
+    # fr3_husky_* controller launch and needs its own cycle-indexed twin path.
+    synchronization_joint_names = arm_joint_names + gripper_joint_names
+    real_joint_state_topic = (
+        '/dual_fr3/joint_states' if is_dual
+        else f'/{robot_sides[0]}_fr3/joint_states')
+    synchronization_joint_state_topics = [real_joint_state_topic, '/joint_states']
+    if load_gripper:
+        synchronization_joint_state_topics.extend(
+            f'/{side}_franka_gripper/joint_states' for side in robot_sides)
+    robot_state_topics = [
+        f'/{side}_franka_robot_state_broadcaster/robot_state'
+        for side in robot_sides]
+    manager = Node(
+        package='fr3_husky_controller',
+        executable='digital_twin_supervisor.py',
+        name='digital_twin_supervisor',
+        output='screen',
+        parameters=[
+            twin_config_path,
+            {
+                'real_controller_name': real_controller,
+                'sim_controller_name': sim_controller,
+                'synchronization_joint_names': synchronization_joint_names,
+                'joint_state_topics': synchronization_joint_state_topics,
+                'robot_state_topics': robot_state_topics,
+            },
+        ],
+        on_exit=Shutdown(reason='Digital-twin manager exited'),
+    )
+
+    actions = [*real, *simulation, manager]
+    if bool(recording.get('enabled', True)):
+        output_root = os.path.expanduser(str(recording.get('output_root', '/tmp/fr3_digital_twin_data')))
+        os.makedirs(output_root, exist_ok=True)
+        trial_name = datetime.now().strftime('trial_%Y%m%d_%H%M%S')
+        output_path = os.path.join(output_root, trial_name)
+        topics = [str(topic) for topic in recording.get('topics', [])]
+        record_all = bool(recording.get('record_all', False))
+        recorder_command = ['ros2', 'bag', 'record', '-o', output_path]
+        max_duration = int(recording.get('max_bag_duration_sec', 0))
+        if max_duration > 0:
+            recorder_command += ['--max-bag-duration', str(max_duration)]
+        if str(recording.get('compression', 'none')) == 'zstd':
+            recorder_command += ['--compression-mode', 'file', '--compression-format', 'zstd']
+        recorder_command += ['--all'] if record_all or not topics else topics
+        actions.append(ExecuteProcess(
+            cmd=recorder_command,
+            output='screen',
+            on_exit=Shutdown(reason='Digital-twin recorder exited'),
+        ))
+    return actions
 
 
 def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument('robot_side',           default_value='left',   description="Robot side: left, right, or dual"),
         DeclareLaunchArgument('namespace',            default_value='',       description='Namespace for the robot'),
+        DeclareLaunchArgument('frame_prefix',         default_value='',       description='TF frame prefix; use mujoco/ for a parallel simulator'),
+        DeclareLaunchArgument('enable_mujoco_viewer', default_value='true',   description='Show the interactive MuJoCo viewer'),
         DeclareLaunchArgument('load_gripper',         default_value='true',   description='Load gripper (true/false)'),
-        DeclareLaunchArgument('load_mobile',          default_value='true',   description='Load mobile base (true/false)'),
+        DeclareLaunchArgument('load_mobile',          default_value='true',   description='Include the stationary Husky base model/geometry; does not enable wheel control or odometry synchronization'),
         DeclareLaunchArgument('load_azure',           default_value='false',  description='Load Azure Kinect (true/false)'),
         DeclareLaunchArgument('load_d435i',           default_value='false',  description='Load RealSense D435i (true/false)'),
         DeclareLaunchArgument('use_mujoco',           default_value='false',  description='Use MuJoCo hardware interface'),
+        DeclareLaunchArgument('use_twin',             default_value='false',  description='Run real robot and isolated /mujoco digital twin together'),
+        DeclareLaunchArgument('twin_config',          default_value='config/digital_twin.yaml', description='Digital-twin manager/recording YAML'),
         DeclareLaunchArgument('use_fake_hardware',    default_value='false',  description='Use fake hardware'),
         DeclareLaunchArgument('fake_sensor_commands', default_value='false',  description='Fake sensor commands'),
         DeclareLaunchArgument('launch_rviz',          default_value='true',   description='Launch RViz'),
         DeclareLaunchArgument('launch_move_group',    default_value='true',   description='Launch move_group (needed for fr3_move_to_joint)'),
-        OpaqueFunction(function=_launch_setup),
+        OpaqueFunction(function=_twin_or_single_setup),
     ])

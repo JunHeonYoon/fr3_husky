@@ -26,6 +26,12 @@
   <depend>rclcpp</depend>
   <depend>rclcpp_action</depend>
   <depend>rclcpp_lifecycle</depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>rcl_interfaces</exec_depend>
+  <exec_depend>std_srvs</exec_depend>
+  <exec_depend>controller_manager_msgs</exec_depend>
+  <exec_depend>mujoco_ros_hardware</exec_depend>
+  <exec_depend>rosbag2</exec_depend>
   <depend>urdf</depend>
   <depend>realtime_tools</depend>
   <depend>tf2</depend>

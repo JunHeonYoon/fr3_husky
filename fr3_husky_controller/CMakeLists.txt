@@ -182,6 +182,11 @@ install(TARGETS ${PROJECT_NAME}
 install(DIRECTORY config launch rviz
   DESTINATION share/${PROJECT_NAME}
 )
+install(PROGRAMS
+  scripts/digital_twin_supervisor.py
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 
 
 ament_export_targets(export_${PROJECT_NAME} HAS_LIBRARY_TARGET)
