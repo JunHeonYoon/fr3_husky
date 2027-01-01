@@ -54,6 +54,13 @@ def _normalize_robot_sides(robot_sides):
     return normalized
 
 
+def _shutdown_if_failed(event, context):
+    # the launch does not go on when the joint dynamics could not be applied to MuJoCo
+    if event.returncode != 0:
+        return [Shutdown(reason='the joint dynamics were not applied to MuJoCo')]
+    return None
+
+
 def _launch_setup(context, *args, **kwargs):
     robot_sides = _normalize_robot_sides(
         _parse_robot_side(LaunchConfiguration('robot_side').perform(context))
@@ -448,6 +455,7 @@ def _launch_setup(context, *args, **kwargs):
             namespace=namespace,
             parameters=joint_dynamics_files,
             output='screen',
+            on_exit=_shutdown_if_failed,
         ))
 
     return nodes

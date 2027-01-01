@@ -61,6 +61,13 @@ def _absolute_namespace(raw_value):
     return f'/{value}' if value else ''
 
 
+def _shutdown_if_failed(event, context):
+    # the launch does not go on when the joint dynamics could not be applied to MuJoCo
+    if event.returncode != 0:
+        return [Shutdown(reason='the joint dynamics were not applied to MuJoCo')]
+    return None
+
+
 def _launch_setup(context, *args, **kwargs):
     overrides = kwargs.get('overrides', {})
     digital_twin_role = kwargs.get('digital_twin_role', 'standalone')
@@ -535,6 +542,7 @@ def _launch_setup(context, *args, **kwargs):
             namespace=namespace,
             parameters=joint_dynamics_files,
             output='screen',
+            on_exit=_shutdown_if_failed,
         ))
 
     return nodes
