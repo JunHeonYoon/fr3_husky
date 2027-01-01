@@ -35,6 +35,33 @@ fr3_action_controller:
       subset_of<>: [["position", "velocity", "effort",]],
     }
   }
+  digital_twin_stream_enabled: {
+    type: bool,
+    default_value: false,
+    description: "Publish the final real-controller effort and same-cycle state for a MuJoCo digital twin."
+  }
+  digital_twin_command_topic: {
+    type: string,
+    default_value: "/digital_twin/command",
+    description: "Absolute command/state stream consumed by the digital-twin controller."
+  }
+  digital_twin_command_log_topic: {
+    type: string,
+    default_value: "/digital_twin/command_batch",
+    description: "Lossless batched controller samples for rosbag/offline training."
+  }
+  digital_twin_log_batch_size: {
+    type: int,
+    default_value: 32,
+    validation: { bounds<>: [1, 256] },
+    description: "Number of controller cycles per logging message."
+  }
+  digital_twin_publish_divisor: {
+    type: int,
+    default_value: 1,
+    validation: { bounds<>: [1, 1000] },
+    description: "Publish the best-effort live digital-twin command every N controller cycles; the lossless 1 kHz batch log is unaffected."
+  }
 
   dyros_robot_controller:
     manipulator_joint_gains:
