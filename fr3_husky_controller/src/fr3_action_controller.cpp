@@ -918,6 +918,24 @@ bool FR3ActionController::loadDRCGains(std::shared_ptr<drc::Manipulator::RobotCo
         }
     }
     LOGI(get_node(), "CPU of the control loop thread: %d (negative: not pinned)", control_thread_cpu_);
+
+    // NRIC
+    const auto & nric = params_.dyros_robot_controller.nric;
+    drc::Manipulator::NRICParam nric_param;
+    nric_param.kr = nric.kr;
+    nric_param.kp = nric.kp;
+    nric_param.ki = nric.ki;
+    nric_param.inertia_floor = nric.inertia_floor;
+    nric_param.reset_error = nric.reset_error;
+    try
+    {
+        robot_controller->setNRICParam(nric_param);
+    }
+    catch (const std::exception & e)
+    {
+        LOGE(get_node(), "%s", e.what());
+        return false;
+    }
     return true;
 }
 
