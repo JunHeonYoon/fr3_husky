@@ -77,6 +77,31 @@ Restart the controller launch after changing the YAML so MuJoCo loads the
 selected parameters. The condition argument is a label; the exact active YAML
 contents are also recorded in the bag.
 
+For the nominal run, temporarily move the runtime files out of the dynamics
+directory; absence of a side's file deliberately selects the MJCF defaults:
+
+```bash
+mv fr3_husky_description/config/dynamics/left_fr3_dynamics.yaml /tmp/
+mv fr3_husky_description/config/dynamics/right_fr3_dynamics.yaml /tmp/
+colcon build --symlink-install --packages-select fr3_husky_description \
+  --cmake-args -DCMAKE_BUILD_TYPE=Release
+```
+
+For the identified run, copy the approved offline outputs back with the exact
+runtime names and rebuild the same package:
+
+```bash
+cp <offline-output>/left_fr3_dynamics.yaml \
+  fr3_husky_description/config/dynamics/left_fr3_dynamics.yaml
+cp <offline-output>/right_fr3_dynamics.yaml \
+  fr3_husky_description/config/dynamics/right_fr3_dynamics.yaml
+colcon build --symlink-install --packages-select fr3_husky_description \
+  --cmake-args -DCMAKE_BUILD_TYPE=Release
+```
+
+Do not keep alternative files with the runtime names in the package. Stop the
+controller launch before either change and start it again after rebuilding.
+
 ```bash
 ros2 run task_manager run_validation.py \
   --config $(ros2 pkg prefix task_manager)/share/task_manager/config/robot_validation.yaml \
