@@ -1,4 +1,4 @@
-# Safe joint-torque excitation around the pose latched when the goal starts.
+# Safe joint-position-target and additive-torque excitation around the start pose.
 # All vector fields accept either one value (broadcast to every controlled joint)
 # or exactly 7*num_robots values in controller joint order.
 
@@ -9,8 +9,7 @@ uint8 CHIRP=3
 
 uint8 excitation_type
 string active_arm                  # left, right, or both; controller must be dual-arm
-string output_path                 # absolute, non-existing .csv path for the 1 kHz dataset
-string collision_group             # empty selects dual_fr3_arm
+string collision_group             # empty selects the running single- or dual-arm group
 string workspace_frame             # FK reference frame; empty disables the Cartesian bound
 string[] workspace_links           # links checked by FK (for example right_fr3_link1..8)
 float64 workspace_min_y            # require every listed link y >= this value [m]
@@ -26,6 +25,7 @@ float64[] stiffness                 # PACE position-target Kp [Nm/rad]
 float64[] damping                   # damping on measured velocity, dq_ref=0 [Nms/rad]
 float64[] torque_limit              # absolute commanded torque limit [Nm]
 float64 max_position_deviation      # abort if |q-q_start| exceeds this [rad]
+float64 max_tracking_error          # abort if |q-q_ref| exceeds this [rad]; 0 disables
 float64 max_velocity                # abort if |dq| exceeds this [rad/s]
 bool auto_scale_motion              # retry invalid preflight paths with smaller motion amplitude
 float64 min_motion_scale            # lower bound for deterministic amplitude backoff, (0, 1]
@@ -33,7 +33,6 @@ float64 min_motion_scale            # lower bound for deterministic amplitude ba
 bool success
 string message
 uint64 samples
-string output_path
 uint64 collision_checks
 uint64 preflight_checks
 float64 applied_motion_scale

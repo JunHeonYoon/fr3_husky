@@ -62,6 +62,12 @@ fr3_action_controller:
     validation: { bounds<>: [1, 1000] },
     description: "Publish the best-effort live digital-twin command every N controller cycles; the lossless 1 kHz batch log is unaffected."
   }
+  excitation_safety_cpu_affinity: {
+    type: int,
+    default_value: -1,
+    validation: { bounds<>: [-1, 255] },
+    description: "CPU used by joint-excitation MoveIt/FK preflight and runtime collision checks; -1 inherits the controller affinity."
+  }
 
   dyros_robot_controller:
     manipulator_joint_gains:

@@ -1,0 +1,35 @@
+joint1:
+  armature: 0.9102158538871266
+  damping: 0.53079229276278
+  frictionloss: 0.5394001954746563
+  delay: 0.0
+joint2:
+  armature: 0.685195194896114
+  damping: 4.929515595156083
+  frictionloss: 1.7760848998830672
+  delay: 0.0
+joint3:
+  armature: 0.5799223108799215
+  damping: 2.126518944318488
+  frictionloss: 1.2231416277789402
+  delay: 0.0
+joint4:
+  armature: 0.43757087111013027
+  damping: 4.5567151873547
+  frictionloss: 0.26889378993412116
+  delay: 0.0
+joint5:
+  armature: 0.3898128274366001
+  damping: 6.16528239719072
+  frictionloss: 1.0992005708077843
+  delay: 0.0
+joint6:
+  armature: 0.733244970349617
+  damping: 5.438417960870468
+  frictionloss: 0.8593816287768868
+  delay: 0.0
+joint7:
+  armature: 0.354777244133923
+  damping: 3.9977142411526367
+  frictionloss: 0.5845514174745958
+  delay: 0.0

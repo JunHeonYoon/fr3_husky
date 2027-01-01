@@ -8,6 +8,7 @@
   - [fr3_husky_description](#fr3_husky_description)
   - [fr3_husky_controller](#fr3_husky_controller)
   - [fr3_husky_moveit_config](#fr3_husky_moveit_config)
+  - [fr3_husky_task_manager](#fr3_husky_task_manager)
 - [MuJoCo Simulation](#mujoco-simulation)
 - [Notes](#notes)
 
@@ -180,11 +181,38 @@ ros2 launch fr3_husky_moveit_config fr3_moveit.launch.py \
   - `use_fake_hardware` : `true|false`
   - `fake_sensor_commands` : `true|false`
 
+### `fr3_husky_task_manager`
+- Runs the same collision-checked data-collection and validation flow for
+  `left`, `right`, and `dual` FR3 setups.
+- Uses the existing MoveIt `MoveToJoint` action for configuration changes and
+  the 1 kHz `JointExcitation` action only for system-identification data.
+- Writes no CSV or training files on the robot computer. The controller launch
+  records the raw ROS topics and trajectory labels in one rosbag; offline
+  conversion and identification belong on the separate training computer.
+- See [fr3_husky_task_manager/README.md](fr3_husky_task_manager/README.md) for
+  the collection and nominal-versus-identified validation sequence.
+
 ---
 
 ## MuJoCo Simulation
 
 All controller launch files support `use_mujoco:=true` to run in MuJoCo instead of real or fake hardware. See [MUJOCO.md](MUJOCO.md) for supported combinations, scene files, and launch argument details.
+
+`fr3_action_controller.launch.py` also supports `use_twin:=true`. This starts
+the physical FR3 controller at the existing root names and a second MuJoCo
+controller under `/mujoco`. The physical controller remains authoritative;
+MuJoCo receives the final joint-effort command and never commands the physical
+robot. Startup synchronization is atomic, subsequent synchronization is
+explicit, and either controller side stopping shuts down the paired launch.
+Standalone `use_mujoco:=true` keeps the existing topic and namespace behavior.
+
+The digital-twin launch records the authoritative raw rosbag under the path in
+`fr3_husky_controller/config/digital_twin.yaml`. Approved offline
+identification results are copied to
+`fr3_husky_description/config/dynamics/<side>_fr3_dynamics.yaml`; missing files
+leave the MJCF defaults unchanged. The launch applies those values whenever
+MuJoCo is used, not only in digital-twin mode. See the dynamics directory
+README for the runtime YAML schema.
 
 ```bash
 # FR3 in MuJoCo (quick start)
