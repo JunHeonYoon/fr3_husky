@@ -55,6 +55,7 @@
     <!-- ============================================================= -->
     <xacro:arg name="arm_id" default="fr3" />
     <xacro:arg name="control_mode" default="effort" />
+    <xacro:arg name="actuator_history_samples" default="32" />
 
     <!-- ── Compiler ── -->
     <compiler angle="radian" autolimits="true" />
@@ -203,7 +204,7 @@
     <xacro:husky_sensors prefix=""/>
 
     <!-- Arm actuators -->
-    <xacro:franka_arm_actuator arm_id="$(arg arm_id)" arm_prefix="$(arg side)" no_prefix="false" control_mode="$(arg control_mode)" />
+    <xacro:franka_arm_actuator arm_id="$(arg arm_id)" arm_prefix="$(arg side)" no_prefix="false" control_mode="$(arg control_mode)" actuator_history_samples="$(arg actuator_history_samples)" />
 
     <!-- Hand actuators -->
     <xacro:if value="${'$(arg hand)' == 'true'}">
