@@ -194,7 +194,12 @@ void ViveTracker::onStart()
     T_world2mobi_base_init_ = T_world2mobi_base_;
 
     fr3_husky_model_updater_.q_total_init_ = fr3_husky_model_updater_.q_total_;
-    
+
+    // QPID and HQPID integrate their wheel velocity command, starting from the measured wheel velocity;
+    // the base velocity of the model is then that of the command
+    fr3_husky_model_updater_.use_wheel_vel_desired_ = control_mode_ >= 3 && teleop_mode_ >= 2;
+    if(fr3_husky_model_updater_.use_wheel_vel_desired_) fr3_husky_model_updater_.wheel_vel_desired_ = fr3_husky_model_updater_.wheel_vel_;
+
     waiting_for_jtc_.store(false, std::memory_order_relaxed);
 
     RCLCPP_INFO(node_->get_logger(), "[%s] started", name_.c_str());
@@ -684,8 +689,8 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
                     fr3_husky_model_updater_.torque_desired_total_ = fr3_husky_model_updater_.robot_data_->mani.getGravity();
                     wheel_acc_desired.setZero();
                 }
-                fr3_husky_model_updater_.wheel_vel_desired_ = fr3_husky_model_updater_.wheel_vel_ +
-                                                              fr3_husky_model_updater_.dt_ * wheel_acc_desired;
+                // integrate the previous wheel velocity command, not the measured wheel velocity
+                fr3_husky_model_updater_.wheel_vel_desired_ += fr3_husky_model_updater_.dt_ * wheel_acc_desired;
                 break;
             }
         }
@@ -882,9 +887,8 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
                             fr3_husky_model_updater_.manipulator_dof_);
                     wheel_acc_desired.setZero();
                 }
-                fr3_husky_model_updater_.wheel_vel_desired_ =
-                    fr3_husky_model_updater_.wheel_vel_ +
-                    fr3_husky_model_updater_.dt_ * wheel_acc_desired;
+                // integrate the previous wheel velocity command, not the measured wheel velocity
+                fr3_husky_model_updater_.wheel_vel_desired_ += fr3_husky_model_updater_.dt_ * wheel_acc_desired;
                 break;
             }
         }
@@ -921,6 +925,7 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
 
 void ViveTracker::onStop(StopReason reason)
 {
+    fr3_husky_model_updater_.use_wheel_vel_desired_ = false;
     model_updater_.haltCommands();
 
     const char* reason_str = "none";
