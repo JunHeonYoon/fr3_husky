@@ -1,0 +1,62 @@
+experiment:
+  dynamics_package: fr3_husky_description
+  dynamics_files:
+    left: config/dynamics/left_fr3_dynamics.yaml
+    right: config/dynamics/right_fr3_dynamics.yaml
+
+ros:
+  move_action: /fr3_move_to_joint
+  excitation_action: /fr3_joint_excitation
+  joint_state_topic: /joint_states
+  synchronization_service: /mujoco/digital_twin/synchronize
+  synchronization_topic: /digital_twin/synchronization
+  synchronization_timeout: 5.0
+  trajectory_metadata_topic: /experiment/trajectory_metadata
+
+robot:
+  sides: [left, right]
+  joint_names:
+    - left_fr3_joint1
+    - left_fr3_joint2
+    - left_fr3_joint3
+    - left_fr3_joint4
+    - left_fr3_joint5
+    - left_fr3_joint6
+    - left_fr3_joint7
+    - right_fr3_joint1
+    - right_fr3_joint2
+    - right_fr3_joint3
+    - right_fr3_joint4
+    - right_fr3_joint5
+    - right_fr3_joint6
+    - right_fr3_joint7
+
+move_to_configuration:
+  velocity_scaling: 0.25
+  acceleration_scaling: 0.20
+  server_timeout: 30.0
+  goal_response_timeout: 5.0
+  motion_timeout: 60.0
+  settling_timeout: 15.0
+  state_timeout: 0.25
+  settle_position: 0.020
+  settle_velocity: 0.025
+  settle_duration: 0.5
+
+# Ordinary MoveIt motions, intentionally separate from identification signals.
+sequence:
+  - name: ready
+    positions: [0.0, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854,
+                0.0, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854]
+  - name: pose_1
+    positions: [-0.16, -0.92, 0.12, -2.38, 0.14, 1.72, 0.88,
+                0.28, -0.96, 0.18, -2.42, -0.20, 1.78, 0.90]
+  - name: pose_2
+    positions: [0.16, -0.70, -0.12, -2.44, -0.14, 1.52, 0.70,
+                -0.24, -0.72, 0.16, -2.48, 0.18, 1.50, 0.68]
+  - name: pose_3
+    positions: [-0.06, -0.80, 0.08, -2.32, -0.04, 1.62, 0.76,
+                0.08, -0.82, -0.06, -2.34, 0.06, 1.60, 0.74]
+  - name: ready_return
+    positions: [0.0, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854,
+                0.0, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854]

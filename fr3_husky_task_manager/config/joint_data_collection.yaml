@@ -1,0 +1,216 @@
+experiment:
+  name: fr3_joint_dynamics
+  seed: 20261208
+  feedback_period: 1.0
+
+ros:
+  move_action: /fr3_move_to_joint
+  excitation_action: /fr3_joint_excitation
+  joint_state_topic: /joint_states
+  synchronization_service: /mujoco/digital_twin/synchronize
+  synchronization_topic: /digital_twin/synchronization
+  synchronization_timeout: 5.0
+  trajectory_metadata_topic: /experiment/trajectory_metadata
+
+robot:
+  sides: [left, right]
+  joint_names:
+    - left_fr3_joint1
+    - left_fr3_joint2
+    - left_fr3_joint3
+    - left_fr3_joint4
+    - left_fr3_joint5
+    - left_fr3_joint6
+    - left_fr3_joint7
+    - right_fr3_joint1
+    - right_fr3_joint2
+    - right_fr3_joint3
+    - right_fr3_joint4
+    - right_fr3_joint5
+    - right_fr3_joint6
+    - right_fr3_joint7
+
+move_to_configuration:
+  velocity_scaling: 0.25
+  acceleration_scaling: 0.15
+  goal_response_timeout: 5.0
+  motion_timeout: 60.0
+  settling_timeout: 15.0
+  state_timeout: 0.25
+  settle_position: 0.020
+  settle_velocity: 0.025
+  settle_duration: 0.5
+
+defaults:
+  duration: 24.0
+  ramp_time: 2.0
+  collision_group: dual_fr3_arm
+  workspace_frame: base_link
+  workspace_links:
+    - left_fr3_link1
+    - left_fr3_link2
+    - left_fr3_link3
+    - left_fr3_link4
+    - left_fr3_link5
+    - left_fr3_link6
+    - left_fr3_link7
+    - left_fr3_link8
+    - right_fr3_link1
+    - right_fr3_link2
+    - right_fr3_link3
+    - right_fr3_link4
+    - right_fr3_link5
+    - right_fr3_link6
+    - right_fr3_link7
+    - right_fr3_link8
+  workspace_min_y: -0.90
+  workspace_max_y: 0.50
+  stiffness: [45.0, 45.0, 40.0, 35.0, 16.0, 12.0, 8.0,
+              45.0, 45.0, 40.0, 35.0, 16.0, 12.0, 8.0]
+  damping: [9.0, 9.0, 8.0, 7.0, 3.5, 3.0, 2.0,
+            9.0, 9.0, 8.0, 7.0, 3.5, 3.0, 2.0]
+  torque_limit: [10.0, 10.0, 10.0, 10.0, 6.0, 5.0, 4.0,
+                 10.0, 10.0, 10.0, 10.0, 6.0, 5.0, 4.0]
+  max_position_deviation: 0.18
+  max_tracking_error: 0.15
+  max_velocity: 0.90
+  auto_scale_motion: true
+  min_motion_scale: 0.40
+  server_timeout: 30.0
+  goal_response_timeout: 5.0
+  preflight_timeout: 150.0
+
+# These deterministic seed-generated poses stay close to READY. Every target
+# and path is still planned by MoveIt before the robot is commanded.
+configurations:
+  neutral:
+    positions: [0.0, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854,
+                0.0, -0.7854, 0.0, -2.3562, 0.0, 1.5708, 0.7854]
+  train_a:
+    positions: [0.12, -0.72, 0.10, -2.25, -0.08, 1.50, 0.65,
+                -0.22, -0.68, -0.16, -2.16, 0.12, 1.48, 0.58]
+  train_b:
+    positions: [-0.10, -0.88, -0.10, -2.28, 0.08, 1.66, 0.72,
+                -0.12, -0.90, 0.14, -2.25, -0.12, 1.70, 0.70]
+  train_c:
+    positions: [0.14, -0.76, -0.08, -2.46, -0.10, 1.60, 0.82,
+                0.18, -0.74, 0.10, -2.50, 0.15, 1.62, 0.82]
+  validation:
+    positions: [-0.16, -0.92, 0.12, -2.38, 0.14, 1.72, 0.88,
+                0.28, -0.96, 0.18, -2.42, -0.20, 1.78, 0.90]
+  test:
+    positions: [0.16, -0.70, -0.12, -2.44, -0.14, 1.52, 0.70,
+                -0.24, -0.72, 0.16, -2.48, 0.18, 1.50, 0.68]
+
+trajectory_sets:
+  - name: chirp_pilot
+    groups: [pilot]
+    family: coupled_chirp
+    excitation: chirp
+    dataset_split: train
+    generalization_test: identification
+    configurations: [neutral]
+    arms: [both]
+    patterns:
+      - name: all_joints
+        weights: [0.50, 0.45, 0.50, -0.42, 0.38, 0.32, -0.35]
+        frequency_multipliers: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+        right_phase_offset: 1.57079632679
+    conditions:
+      - {frequency: 0.10, end_frequency: 1.20, motion_amplitude: 0.08,
+         torque_amplitude: 0.0, duration: 12.0, ramp_time: 2.0}
+
+  - name: chirp_train
+    groups: [all]
+    family: coupled_chirp
+    excitation: chirp
+    dataset_split: train
+    generalization_test: identification
+    configurations: [neutral, train_a, train_b, train_c]
+    arms: [both]
+    patterns:
+      - name: all_joints
+        weights: [0.65, 0.55, 0.60, -0.50, 0.45, 0.38, -0.42]
+        frequency_multipliers: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0]
+        right_phase_offset: 1.57079632679
+    conditions:
+      - {frequency: 0.10, end_frequency: 2.00, motion_amplitude: 0.10,
+         torque_amplitude: 0.0, duration: 24.0, ramp_time: 2.0}
+
+  # Joint-wise low-speed motion separates Coulomb/viscous effects from the
+  # higher-frequency inertia and delay excitation above.
+  - name: joint_sine_train
+    groups: [all]
+    family: joint_sine
+    excitation: sine
+    dataset_split: train
+    generalization_test: identification
+    configurations: [neutral, train_b]
+    arms: [both]
+    patterns:
+      - {name: joint1, weights: [1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      - {name: joint2, weights: [0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      - {name: joint3, weights: [0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0]}
+      - {name: joint4, weights: [0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0]}
+      - {name: joint5, weights: [0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0]}
+      - {name: joint6, weights: [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]}
+      - {name: joint7, weights: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0]}
+    conditions:
+      - {frequency: 0.05, motion_amplitude: 0.05,
+         torque_amplitude: 0.0, duration: 20.0, ramp_time: 2.0}
+      - {frequency: 0.20, motion_amplitude: 0.08,
+         torque_amplitude: 0.0, duration: 16.0, ramp_time: 2.0}
+
+  - name: multisine_train
+    groups: [all]
+    family: multisine
+    excitation: multisine
+    dataset_split: train
+    generalization_test: identification
+    configurations: [train_a, train_c]
+    arms: [both]
+    patterns:
+      - name: coupled_multisine
+        weights: [0.55, -0.48, 0.52, 0.44, -0.38, 0.34, -0.30]
+        frequency_multipliers: [1.0, 1.31, 0.77, 1.57, 0.91, 1.83, 1.13]
+        random_phase: true
+        right_phase_offset: 1.57079632679
+    conditions:
+      - {frequency: 0.18, motion_amplitude: 0.09,
+         torque_amplitude: 0.0, duration: 24.0, ramp_time: 2.0}
+
+  - name: chirp_validation
+    groups: [validation, all]
+    family: coupled_chirp
+    excitation: chirp
+    dataset_split: validation
+    generalization_test: configuration_frequency_amplitude_phase
+    configurations: [validation]
+    arms: [both]
+    patterns:
+      - name: new_frequency_phase
+        weights: [0.50, 0.62, 0.46, 0.58, 0.40, 0.44, 0.34]
+        frequency_multipliers: [0.88, 1.18, 1.05, 0.94, 1.22, 0.82, 1.12]
+        random_phase: true
+        right_phase_offset: 1.57079632679
+    conditions:
+      - {frequency: 0.13, end_frequency: 2.20, motion_amplitude: 0.085,
+         torque_amplitude: 0.0, duration: 20.0, ramp_time: 2.0}
+
+  - name: multisine_test
+    groups: [test, all]
+    family: multisine
+    excitation: multisine
+    dataset_split: test
+    generalization_test: signal_configuration_amplitude_phase
+    configurations: [test]
+    arms: [both]
+    patterns:
+      - name: new_multisine
+        weights: [0.52, 0.44, 0.58, 0.47, 0.36, 0.40, 0.32]
+        frequency_multipliers: [1.0, 1.19, 0.86, 1.27, 0.93, 1.11, 0.79]
+        random_phase: true
+        right_phase_offset: 1.57079632679
+    conditions:
+      - {frequency: 0.23, motion_amplitude: 0.09,
+         torque_amplitude: 0.0, duration: 20.0, ramp_time: 2.0}

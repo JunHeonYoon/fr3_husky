@@ -57,6 +57,9 @@
     <!-- ============================================================= -->
     <xacro:arg name="arm_id" default="fr3" />
     <xacro:arg name="control_mode" default="effort" />
+    <!-- Reserve 32 ms of command history at the default 1 kHz physics rate.
+         Runtime SysID can then change delay without recompiling the MJCF. -->
+    <xacro:arg name="actuator_history_samples" default="32" />
 
     <!-- ── Compiler ── -->
     <compiler angle="radian" autolimits="true" />
@@ -260,7 +263,7 @@
     </worldbody>
 
     <!-- Arm actuators -->
-    <xacro:franka_arm_actuator arm_id="$(arg arm_id)" arm_prefix="$(arg side)" no_prefix="false" control_mode="$(arg control_mode)" />
+    <xacro:franka_arm_actuator arm_id="$(arg arm_id)" arm_prefix="$(arg side)" no_prefix="false" control_mode="$(arg control_mode)" actuator_history_samples="$(arg actuator_history_samples)" />
 
     <!-- Hand actuators -->
     <xacro:if value="${'$(arg hand)' == 'true'}">

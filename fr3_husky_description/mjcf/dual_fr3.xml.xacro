@@ -64,6 +64,7 @@
                     value="${'0 0 0.523598776;0 0 -0.523598776' if '$(arg mobile)' == 'true' else '0 0 0;0 0 0'}" />
 
     <xacro:arg name="control_mode" default="effort" />
+    <xacro:arg name="actuator_history_samples" default="32" />
 
     <xacro:property name="ee2cam_left_tf"
                     value="${xacro.load_yaml('$(find fr3_husky_description)/config/TF_ee2cam_left.yaml')}" />
@@ -242,8 +243,8 @@
     </worldbody>
 
     <!-- Arm actuators (left + right) -->
-    <xacro:franka_arm_actuator arm_id="$(arg arm_id)" arm_prefix="left" no_prefix="false" control_mode="$(arg control_mode)" />
-    <xacro:franka_arm_actuator arm_id="$(arg arm_id)" arm_prefix="right" no_prefix="false" control_mode="$(arg control_mode)" />
+    <xacro:franka_arm_actuator arm_id="$(arg arm_id)" arm_prefix="left" no_prefix="false" control_mode="$(arg control_mode)" actuator_history_samples="$(arg actuator_history_samples)" />
+    <xacro:franka_arm_actuator arm_id="$(arg arm_id)" arm_prefix="right" no_prefix="false" control_mode="$(arg control_mode)" actuator_history_samples="$(arg actuator_history_samples)" />
 
     <!-- Hand actuators (left + right) -->
     <xacro:if value="${'$(arg hand)' == 'true'}">

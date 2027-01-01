@@ -96,6 +96,22 @@ class ModelUpdaterBase
 
         const double getDT() { return dt_; }
 
+        // Reference consumed by the active joint-space controller.  This is
+        // intentionally kept separate from command interfaces: effort control
+        // still needs q_ref/qdot_ref for system-identification logging.
+        void setJointReference(const Eigen::VectorXd& position,
+                               const Eigen::VectorXd& velocity);
+        void clearJointReference();
+        bool hasValidJointReference() const { return joint_reference_valid_; }
+        const Eigen::VectorXd& getJointReferencePosition() const
+        {
+            return joint_reference_position_;
+        }
+        const Eigen::VectorXd& getJointReferenceVelocity() const
+        {
+            return joint_reference_velocity_;
+        }
+
         std::vector<std::unique_ptr<franka_semantic_components::FrankaRobotModel>>*getFrankaRobotModel() { return franka_robot_model_; }
 
     public:
@@ -133,6 +149,9 @@ class ModelUpdaterBase
         std::mutex robot_data_mutex_;
         
         bool is_configured_{false};
+        Eigen::VectorXd joint_reference_position_;
+        Eigen::VectorXd joint_reference_velocity_;
+        bool joint_reference_valid_{false};
         bool halt_initialized_{false};
         std::map<std::string, double> halt_position_; // [joint_name][initial pos], for manipulator
 

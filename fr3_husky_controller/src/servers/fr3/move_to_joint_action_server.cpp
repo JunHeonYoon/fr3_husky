@@ -106,21 +106,66 @@ MoveToJoint::MoveToJoint(const std::string& name, const NodePtr& node,
             auto pc = std::make_shared<rclcpp::SyncParametersClient>(moveit_node_, "move_group");
             if (pc->wait_for_service(std::chrono::seconds(5)))
             {
-                std::vector<std::string> param_names{
+                const auto copy_parameter = [this](const std::string& name,
+                                                   const rclcpp::Parameter& value)
+                {
+                    if (value.get_type() == rclcpp::ParameterType::PARAMETER_NOT_SET)
+                        return false;
+
+                    if (moveit_node_->has_parameter(name))
+                    {
+                        const auto result = moveit_node_->set_parameter(value);
+                        if (!result.successful)
+                        {
+                            RCLCPP_WARN(node_->get_logger(),
+                                        "[%s] failed to update parameter %s: %s",
+                                        name_.c_str(), name.c_str(), result.reason.c_str());
+                            return false;
+                        }
+                    }
+                    else
+                    {
+                        moveit_node_->declare_parameter(name, value.get_parameter_value());
+                    }
+                    return true;
+                };
+
+                // URDF and SRDF must come from the same move_group instance.  In
+                // particular, do not retain an earlier robot_description override
+                // while replacing only robot_description_semantic.
+                const std::vector<std::string> required_names{
                     "robot_description", "robot_description_semantic"};
+                const auto required_values = pc->get_parameters(required_names);
+                bool complete_pair = required_values.size() == required_names.size();
+                for (std::size_t i = 0;
+                     i < required_names.size() && i < required_values.size(); ++i)
+                {
+                    complete_pair =
+                        copy_parameter(required_names[i], required_values[i]) && complete_pair;
+                }
+
                 const auto nested = pc->list_parameters(
                     {"robot_description_kinematics", "robot_description_planning"}, 10);
-                param_names.insert(param_names.end(), nested.names.begin(), nested.names.end());
-
-                const auto values = pc->get_parameters(param_names);
-                for (std::size_t i = 0; i < param_names.size() && i < values.size(); ++i)
+                const auto nested_values = pc->get_parameters(nested.names);
+                for (std::size_t i = 0;
+                     i < nested.names.size() && i < nested_values.size(); ++i)
                 {
-                    if (moveit_node_->has_parameter(param_names[i])) continue;
-                    if (values[i].get_type() != rclcpp::ParameterType::PARAMETER_NOT_SET)
-                        moveit_node_->declare_parameter(
-                            param_names[i], values[i].get_parameter_value());
+                    // Optional MoveIt entries such as kinematics_solver_ik_links
+                    // may intentionally be unset.  Copy only concrete values;
+                    // they do not invalidate the required URDF/SRDF pair.
+                    if (nested_values[i].get_type() !=
+                        rclcpp::ParameterType::PARAMETER_NOT_SET)
+                    {
+                        copy_parameter(nested.names[i], nested_values[i]);
+                    }
                 }
-                params_ok = moveit_node_->has_parameter("robot_description_semantic");
+                params_ok = complete_pair;
+                if (!params_ok)
+                {
+                    RCLCPP_WARN(node_->get_logger(),
+                                "[%s] incomplete or inconsistent MoveIt robot parameters — "
+                                "MoveGroupInterface not created", name_.c_str());
+                }
             }
             else
             {
