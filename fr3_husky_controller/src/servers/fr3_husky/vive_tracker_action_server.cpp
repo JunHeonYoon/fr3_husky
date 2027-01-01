@@ -1006,8 +1006,8 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
     }
     else
     {
-        const Eigen::VectorXd torque_command = fr3_husky_model_updater_.torque_desired_total_ - fr3_husky_model_updater_.g_total_; // robot_controller automatically add gravity force
-        fr3_husky_model_updater_.writeCommand(torque_command, fr3_husky_model_updater_.wheel_vel_desired_);
+        fr3_husky_model_updater_.writeCommand(fr3_husky_model_updater_.torque_desired_total_ - fr3_husky_model_updater_.g_total_,
+                                              fr3_husky_model_updater_.wheel_vel_desired_);
     }
 
     prev_button_states_ = button_states_local;

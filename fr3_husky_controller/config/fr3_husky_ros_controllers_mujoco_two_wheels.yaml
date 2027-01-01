@@ -12,6 +12,7 @@ left_fr3_husky_action_controller:
     wheel_separation_multiplier: 1.0
     wheel_radius_multiplier: 1.0
     wheel_encoder_multiplier: 1.0
+    joy_timeout: 0.0  # the simulation runs without a joystick
 
 right_fr3_husky_action_controller:
   ros__parameters:
@@ -23,6 +24,7 @@ right_fr3_husky_action_controller:
     wheel_separation_multiplier: 1.0
     wheel_radius_multiplier: 1.0
     wheel_encoder_multiplier: 1.0
+    joy_timeout: 0.0  # the simulation runs without a joystick
 
 dual_fr3_husky_action_controller:
   ros__parameters:
@@ -34,6 +36,7 @@ dual_fr3_husky_action_controller:
     wheel_separation_multiplier: 1.0
     wheel_radius_multiplier: 1.0
     wheel_encoder_multiplier: 1.0
+    joy_timeout: 0.0  # the simulation runs without a joystick
 
 left_test_fr3_husky_controller:
   ros__parameters:

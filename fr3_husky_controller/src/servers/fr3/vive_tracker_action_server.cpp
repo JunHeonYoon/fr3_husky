@@ -491,8 +491,7 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
         // NRIC on the torque of QPID and the backup CBF; comment out the next line to apply the torque as it is
         if(control_mode_ >= 3) fr3_model_updater_.robot_controller_->NRIC(fr3_model_updater_.torque_desired_total_, fr3_model_updater_.torque_desired_total_);
     
-        const Eigen::VectorXd torque_command = fr3_model_updater_.torque_desired_total_ - fr3_model_updater_.g_total_; // robot_controller automatically add gravity force
-        fr3_model_updater_.writeCommand(torque_command);
+        fr3_model_updater_.writeCommand(fr3_model_updater_.torque_desired_total_ - fr3_model_updater_.g_total_); // robot_controller automatically add gravity force
     
         auto fb = std::make_shared<ActionT::Feedback>();
         fb->is_qp_solved = is_qp_solved;

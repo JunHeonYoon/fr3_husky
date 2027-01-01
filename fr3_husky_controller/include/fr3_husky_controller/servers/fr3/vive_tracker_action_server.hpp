@@ -107,7 +107,6 @@ private:
     std::mutex tracker_pose_mutex_;
     std::mutex button_state_mutex_;
 
-
     // initialize mode: button A -> send goal to fr3_move_to_joint
     const Eigen::Vector<double, FR3_DOF> HomePose{0., -0.785, 0.0, -2.356, 0.0, 1.571, 0.785};
     ActionT::Goal saved_vive_goal_{};  // saved goal params for auto-resume after init
