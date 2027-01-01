@@ -205,6 +205,7 @@ class FR3HuskyActionController : public controller_interface::ControllerInterfac
         std::atomic<bool> joy_msg_received_{false};
         std::atomic<bool> estop_button_pressed_{false};
         bool estop_is_active_{false};
+        bool is_joy_lost_{false};
         bool estop_button_index_warned_{false};
 
         // ========================================================================

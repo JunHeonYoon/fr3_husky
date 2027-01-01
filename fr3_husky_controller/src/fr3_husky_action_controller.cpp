@@ -609,11 +609,17 @@ controller_interface::return_type FR3HuskyActionController::update(const rclcpp:
         }
     #endif
 
-    if (params_.use_estop && !isJoyConnected())
+    // without the joystick the e-stop cannot be given: the active goal is ended and the robot is held
+    const bool is_joy_lost = params_.use_estop && !isJoyConnected();
+    if (is_joy_lost && !is_joy_lost_)
     {
-        LOGE(get_node(), "Joystick disconnected while e-stop is enabled.");
-        return controller_interface::return_type::ERROR;
+        LOGE(get_node(), "Joystick disconnected while e-stop is enabled. The robot is held until the joystick is connected again.");
     }
+    else if (!is_joy_lost && is_joy_lost_)
+    {
+        LOGI(get_node(), "Joystick connected again.");
+    }
+    is_joy_lost_ = is_joy_lost;
 
     struct timespec update_start_ts;
     clock_gettime(CLOCK_MONOTONIC, &update_start_ts);
@@ -633,7 +639,7 @@ controller_interface::return_type FR3HuskyActionController::update(const rclcpp:
         const bool cancel = active_server_->consumeCancelRequest();
         const bool still_active = active_server_->isActive();
 
-        if (cancel || !still_active)
+        if (cancel || !still_active || is_joy_lost_)
         {
             active_server_->onDeactivated();
             active_server_.reset();
@@ -654,7 +660,12 @@ controller_interface::return_type FR3HuskyActionController::update(const rclcpp:
             }
         }
 
-        if (best)
+        if (best && is_joy_lost_)
+        {
+            // a goal that arrives without the joystick is ended without being started
+            best->onDeactivated();
+        }
+        else if (best)
         {
             if (!active_server_)
             {
