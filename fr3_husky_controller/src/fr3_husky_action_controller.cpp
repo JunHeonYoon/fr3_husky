@@ -984,8 +984,10 @@ bool FR3HuskyActionController::loadDRCGains(
     const std::shared_ptr<drc::MobileManipulator::RobotData>& robot_data)
 {
     constexpr size_t task_dof = 6;
-    const size_t mobile_dof = static_cast<size_t>(robot_data->getMobileDof());
-    const size_t actuator_dof = static_cast<size_t>(robot_data->getActuatorDof());
+    // The mobile-manipulator QP decision vector uses the planar base twist
+    // [v_x, v_y, omega], not the two differential-drive wheel velocities.
+    constexpr size_t mobile_base_velocity_dof = 3;
+    const size_t qp_joint_dof = manipulator_dof_ + mobile_base_velocity_dof;
 
     const auto & joint = params_.dyros_robot_controller.manipulator_joint_gains;
     const auto & task  = params_.dyros_robot_controller.task_gains;
@@ -1015,15 +1017,15 @@ bool FR3HuskyActionController::loadDRCGains(
     if (!check_vector_size("dyros_robot_controller.QPIK_weight.tracking.weights", task_dof, qpik.tracking.weights.size())) return false;
     if (!check_vector_size("dyros_robot_controller.QPIK_weight.joint.velocity.manipulator", manipulator_dof_, qpik.joint.velocity.manipulator.size())) return false;
     if (!check_vector_size("dyros_robot_controller.QPIK_weight.joint.acceleration.manipulator", manipulator_dof_, qpik.joint.acceleration.manipulator.size())) return false;
-    if (!check_vector_size("dyros_robot_controller.QPIK_weight.joint.velocity.mobile", mobile_dof, qpik.joint.velocity.mobile.size())) return false;
-    if (!check_vector_size("dyros_robot_controller.QPIK_weight.joint.acceleration.mobile", mobile_dof, qpik.joint.acceleration.mobile.size())) return false;
+    if (!check_vector_size("dyros_robot_controller.QPIK_weight.joint.velocity.mobile", mobile_base_velocity_dof, qpik.joint.velocity.mobile.size())) return false;
+    if (!check_vector_size("dyros_robot_controller.QPIK_weight.joint.acceleration.mobile", mobile_base_velocity_dof, qpik.joint.acceleration.mobile.size())) return false;
 
     // QPID weights
     if (!check_vector_size("dyros_robot_controller.QPID_weight.tracking.weights", task_dof, qpid.tracking.weights.size())) return false;
     if (!check_vector_size("dyros_robot_controller.QPID_weight.joint.velocity.manipulator", manipulator_dof_, qpid.joint.velocity.manipulator.size())) return false;
     if (!check_vector_size("dyros_robot_controller.QPID_weight.joint.acceleration.manipulator", manipulator_dof_, qpid.joint.acceleration.manipulator.size())) return false;
-    if (!check_vector_size("dyros_robot_controller.QPID_weight.joint.velocity.mobile", mobile_dof, qpid.joint.velocity.mobile.size())) return false;
-    if (!check_vector_size("dyros_robot_controller.QPID_weight.joint.acceleration.mobile", mobile_dof, qpid.joint.acceleration.mobile.size())) return false;
+    if (!check_vector_size("dyros_robot_controller.QPID_weight.joint.velocity.mobile", mobile_base_velocity_dof, qpid.joint.velocity.mobile.size())) return false;
+    if (!check_vector_size("dyros_robot_controller.QPID_weight.joint.acceleration.mobile", mobile_base_velocity_dof, qpid.joint.acceleration.mobile.size())) return false;
 
     const Eigen::VectorXd mani_joint_kp = Eigen::Map<const Eigen::VectorXd>(joint.kp.data(), joint.kp.size());
     const Eigen::VectorXd mani_joint_kv = Eigen::Map<const Eigen::VectorXd>(joint.kv.data(), joint.kv.size());
@@ -1044,22 +1046,21 @@ bool FR3HuskyActionController::loadDRCGains(
     const Eigen::VectorXd qpid_mobi_vel_damping = Eigen::Map<const Eigen::VectorXd>(qpid.joint.velocity.mobile.data(), qpid.joint.velocity.mobile.size());
     const Eigen::VectorXd qpid_mobi_acc_damping = Eigen::Map<const Eigen::VectorXd>(qpid.joint.acceleration.mobile.data(), qpid.joint.acceleration.mobile.size());
 
-    const auto actuator_idx = robot_data->getActuatorIndex();
-    Eigen::VectorXd qpik_vel_damping = Eigen::VectorXd::Zero(actuator_dof);
-    qpik_vel_damping.segment(actuator_idx.mani_start, manipulator_dof_) = qpik_mani_damping;
-    qpik_vel_damping.segment(actuator_idx.mobi_start, mobile_dof) = qpik_mobi_damping;
+    Eigen::VectorXd qpik_vel_damping = Eigen::VectorXd::Zero(qp_joint_dof);
+    qpik_vel_damping.head(manipulator_dof_) = qpik_mani_damping;
+    qpik_vel_damping.tail(mobile_base_velocity_dof) = qpik_mobi_damping;
 
-    Eigen::VectorXd qpik_acc_damping = Eigen::VectorXd::Zero(actuator_dof);
-    qpik_acc_damping.segment(actuator_idx.mani_start, manipulator_dof_) = qpik_mani_acc_damping;
-    qpik_acc_damping.segment(actuator_idx.mobi_start, mobile_dof) = qpik_mobi_acc_damping;
+    Eigen::VectorXd qpik_acc_damping = Eigen::VectorXd::Zero(qp_joint_dof);
+    qpik_acc_damping.head(manipulator_dof_) = qpik_mani_acc_damping;
+    qpik_acc_damping.tail(mobile_base_velocity_dof) = qpik_mobi_acc_damping;
 
-    Eigen::VectorXd qpid_vel_damping = Eigen::VectorXd::Zero(actuator_dof);
-    qpid_vel_damping.segment(actuator_idx.mani_start, manipulator_dof_) = qpid_mani_vel_damping;
-    qpid_vel_damping.segment(actuator_idx.mobi_start, mobile_dof) = qpid_mobi_vel_damping;
+    Eigen::VectorXd qpid_vel_damping = Eigen::VectorXd::Zero(qp_joint_dof);
+    qpid_vel_damping.head(manipulator_dof_) = qpid_mani_vel_damping;
+    qpid_vel_damping.tail(mobile_base_velocity_dof) = qpid_mobi_vel_damping;
 
-    Eigen::VectorXd qpid_acc_damping = Eigen::VectorXd::Zero(actuator_dof);
-    qpid_acc_damping.segment(actuator_idx.mani_start, manipulator_dof_) = qpid_mani_acc_damping;
-    qpid_acc_damping.segment(actuator_idx.mobi_start, mobile_dof) = qpid_mobi_acc_damping;
+    Eigen::VectorXd qpid_acc_damping = Eigen::VectorXd::Zero(qp_joint_dof);
+    qpid_acc_damping.head(manipulator_dof_) = qpid_mani_acc_damping;
+    qpid_acc_damping.tail(mobile_base_velocity_dof) = qpid_mobi_acc_damping;
 
     std::ostringstream oss;
     oss << "dyros robot controller gains" << "\n"
