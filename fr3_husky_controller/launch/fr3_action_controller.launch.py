@@ -140,6 +140,7 @@ def _launch_setup(context, *args, **kwargs):
 
     #  controller_manager parameters 
     cm_params = [controllers_yaml, {'robot_description': robot_description}]
+    cm_params += joint_dynamics_files  # for the robot model of the controller
     if use_mujoco.lower() == 'true':
         digital_twin_parameters = {}
         if digital_twin_role == 'simulation':
