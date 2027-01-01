@@ -1021,6 +1021,8 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
 
 void ViveTracker::onStop(StopReason reason)
 {
+    // the NRIC ends with the goal: the controller acts on the measured state again
+    fr3_husky_model_updater_.robot_controller_->moma.resetNRIC();
     fr3_husky_model_updater_.use_wheel_vel_desired_ = false;
     model_updater_.haltCommands();
 

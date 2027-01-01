@@ -505,6 +505,8 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
 
 void ViveTracker::onStop(StopReason reason)
 {
+    // the NRIC ends with the goal: the controller acts on the measured state again
+    fr3_model_updater_.robot_controller_->resetNRIC();
     model_updater_.haltCommands();
 
     const char* reason_str = "none";
