@@ -119,6 +119,13 @@ def _launch_setup(context, *args, **kwargs):
     else:
         jsp_sources = [joint_states_topic, f'{robot_sides[0]}_franka_gripper/joint_states']
 
+    # Identified joint dynamics: the parameter files of the selected arms (an arm without a file keeps its defaults)
+    joint_dynamics_files = [
+        path for path in (
+            os.path.join(get_package_share_directory('fr3_husky_description'), 'config', 'dynamics', f'{side}_fr3_dynamics.yaml')
+            for side in robot_sides)
+        if os.path.isfile(path)]
+
     # controller_manager parameters
     cm_params = [controllers_yaml, {'robot_description': robot_description}]
     if use_mujoco.lower() == 'true':
@@ -431,6 +438,16 @@ def _launch_setup(context, *args, **kwargs):
                 parameters=[{'source_list': jsp_src, 'rate': 30}],
                 output='screen',
             ))
+
+    if use_mujoco.lower() == 'true':
+        nodes.append(Node(
+            package='fr3_husky_controller',
+            executable='apply_mujoco_parameters.py',
+            name='mujoco_dynamics_loader',
+            namespace=namespace,
+            parameters=joint_dynamics_files,
+            output='screen',
+        ))
 
     return nodes
 
