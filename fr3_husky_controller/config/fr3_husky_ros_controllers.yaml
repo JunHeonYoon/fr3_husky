@@ -126,29 +126,29 @@
           task_links: [left_fr3_hand_tcp]
           joint_position:
             c_disc: 0.0
-            c_reuse_1: 0.007333075693
-            c_reuse_2: 0.0549980677
-            L_w: 0.5258861402
+            c_reuse_1: 0.007333034863
+            c_reuse_2: 0.05499776147
+            L_w: 0.4732923701
           joint_velocity:
             c_disc: 0.0
             c_reuse_1: 0.0
             c_reuse_2: 0.0
             L_w: 1.0
           manipulability:
-            c_disc: 0.0002879279824
-            c_reuse_1: 0.03780774487
-            c_reuse_2: 0.2835580865
-            L_w: 0.05093943404
+            c_disc: 0.0001777665471
+            c_reuse_1: 0.03859100245
+            c_reuse_2: 0.2894325184
+            L_w: 0.05048336779
           self_collision:
-            c_disc: 0.004712461634
-            c_reuse_1: 0.1244144197
-            c_reuse_2: 0.9331081476
-            L_w: 0.3828856826
+            c_disc: 0.005739488224
+            c_reuse_1: 0.1252394954
+            c_reuse_2: 0.9392962157
+            L_w: 0.3682664572
           base_position:
-            c_disc: 0.0001860106394
-            c_reuse_1: 0.08898098205
-            c_reuse_2: 0.6673573654
-            L_w: 0.9972674158
+            c_disc: 0.0002053876952
+            c_reuse_1: 0.08897528931
+            c_reuse_2: 0.6673146698
+            L_w: 0.9972369422
           base_velocity:
             c_disc: 0.0
             c_reuse_1: 0.0
@@ -249,29 +249,29 @@
           task_links: [right_fr3_hand_tcp]
           joint_position:
             c_disc: 0.0
-            c_reuse_1: 0.007333075693
-            c_reuse_2: 0.0549980677
-            L_w: 0.5258861402
+            c_reuse_1: 0.007333034863
+            c_reuse_2: 0.05499776147
+            L_w: 0.4732923701
           joint_velocity:
             c_disc: 0.0
             c_reuse_1: 0.0
             c_reuse_2: 0.0
             L_w: 1.0
           manipulability:
-            c_disc: 0.0002879279824
-            c_reuse_1: 0.03780774487
-            c_reuse_2: 0.2835580865
-            L_w: 0.05093943404
+            c_disc: 0.0001777665471
+            c_reuse_1: 0.03859100245
+            c_reuse_2: 0.2894325184
+            L_w: 0.05048336779
           self_collision:
-            c_disc: 0.004712461634
-            c_reuse_1: 0.1244144197
-            c_reuse_2: 0.9331081476
-            L_w: 0.3828856826
+            c_disc: 0.005739488224
+            c_reuse_1: 0.1252394954
+            c_reuse_2: 0.9392962157
+            L_w: 0.3682664572
           base_position:
-            c_disc: 0.0001860106394
-            c_reuse_1: 0.08898098205
-            c_reuse_2: 0.6673573654
-            L_w: 0.9972674158
+            c_disc: 0.0002053876952
+            c_reuse_1: 0.08897528931
+            c_reuse_2: 0.6673146698
+            L_w: 0.9972369422
           base_velocity:
             c_disc: 0.0
             c_reuse_1: 0.0
@@ -383,29 +383,29 @@
           task_links: [left_fr3_hand_tcp, right_fr3_hand_tcp]
           joint_position:
             c_disc: 0.0
-            c_reuse_1: 0.007333152403
-            c_reuse_2: 0.05499864303
-            L_w: 0.5258669125
+            c_reuse_1: 0.007333120795
+            c_reuse_2: 0.05499840596
+            L_w: 0.4732751867
           joint_velocity:
             c_disc: 0.0
             c_reuse_1: 0.0
             c_reuse_2: 0.0
             L_w: 1.0
           manipulability:
-            c_disc: 0.0002261432661
-            c_reuse_1: 0.03548153228
-            c_reuse_2: 0.2661114921
-            L_w: 0.05113544664
+            c_disc: 0.0001755196306
+            c_reuse_1: 0.03759364315
+            c_reuse_2: 0.2819523236
+            L_w: 0.05091956313
           self_collision:
-            c_disc: 0.007970584409
-            c_reuse_1: 0.125797428
-            c_reuse_2: 0.9434807102
-            L_w: 0.4764739731
+            c_disc: 0.006111227413
+            c_reuse_1: 0.1259194209
+            c_reuse_2: 0.9443956569
+            L_w: 0.4943705499
           base_position:
-            c_disc: 0.000144365621
-            c_reuse_1: 0.08900449932
-            c_reuse_2: 0.6675337449
-            L_w: 0.9954289004
+            c_disc: 0.0001488868749
+            c_reuse_1: 0.08900291819
+            c_reuse_2: 0.6675218864
+            L_w: 0.9953435738
           base_velocity:
             c_disc: 0.0
             c_reuse_1: 0.0

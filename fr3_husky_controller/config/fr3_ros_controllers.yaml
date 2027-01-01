@@ -95,48 +95,48 @@
             task_links: [left_fr3_hand_tcp]
             joint_position:
               c_disc: 0.0
-              c_reuse_1: 0.007333060278
-              c_reuse_2: 0.05499795208
-              L_w: 0.5259309787
+              c_reuse_1: 0.007333014103
+              c_reuse_2: 0.05499760577
+              L_w: 0.4733339132
             joint_velocity:
               c_disc: 0.0
               c_reuse_1: 0.0
               c_reuse_2: 0.0
               L_w: 1.0
             manipulability:
-              c_disc: 0.000231666416
-              c_reuse_1: 0.03311945609
-              c_reuse_2: 0.2483959206
-              L_w: 0.05033603578
+              c_disc: 0.0002911630522
+              c_reuse_1: 0.03565048762
+              c_reuse_2: 0.2673786572
+              L_w: 0.05101273605
             self_collision:
-              c_disc: 0.004836632707
-              c_reuse_1: 0.1246490224
-              c_reuse_2: 0.9348676677
-              L_w: 0.3888899879
+              c_disc: 0.002703414073
+              c_reuse_1: 0.1254945254
+              c_reuse_2: 0.9412089402
+              L_w: 0.3757831985
           box_base:     # mobile:=false
             N: 28
             rho: 0.858627
             task_links: [left_fr3_hand_tcp]
             joint_position:
               c_disc: 0.0
-              c_reuse_1: 0.007333060278
-              c_reuse_2: 0.05499795208
-              L_w: 0.5259309787
+              c_reuse_1: 0.007333014103
+              c_reuse_2: 0.05499760577
+              L_w: 0.4733339132
             joint_velocity:
               c_disc: 0.0
               c_reuse_1: 0.0
               c_reuse_2: 0.0
               L_w: 1.0
             manipulability:
-              c_disc: 0.000231666416
-              c_reuse_1: 0.03311945609
-              c_reuse_2: 0.2483959206
-              L_w: 0.05033603578
+              c_disc: 0.0002911630522
+              c_reuse_1: 0.03565048762
+              c_reuse_2: 0.2673786572
+              L_w: 0.05101273605
             self_collision:
-              c_disc: 0.003000708643
-              c_reuse_1: 0.1224593878
-              c_reuse_2: 0.9184454088
-              L_w: 0.3250417758
+              c_disc: 0.004849424474
+              c_reuse_1: 0.1173971382
+              c_reuse_2: 0.8804785369
+              L_w: 0.3339111871
           thread_cpu: -1  # negative: an isolated CPU
           thread_realtime: true
         nric:
@@ -199,48 +199,48 @@
             task_links: [right_fr3_hand_tcp]
             joint_position:
               c_disc: 0.0
-              c_reuse_1: 0.007333060278
-              c_reuse_2: 0.05499795208
-              L_w: 0.5259309787
+              c_reuse_1: 0.007333014103
+              c_reuse_2: 0.05499760577
+              L_w: 0.4733339132
             joint_velocity:
               c_disc: 0.0
               c_reuse_1: 0.0
               c_reuse_2: 0.0
               L_w: 1.0
             manipulability:
-              c_disc: 0.000231666416
-              c_reuse_1: 0.03311945609
-              c_reuse_2: 0.2483959206
-              L_w: 0.05033603578
+              c_disc: 0.0002911630522
+              c_reuse_1: 0.03565048762
+              c_reuse_2: 0.2673786572
+              L_w: 0.05101273605
             self_collision:
-              c_disc: 0.004836632707
-              c_reuse_1: 0.1246490224
-              c_reuse_2: 0.9348676677
-              L_w: 0.3888899879
+              c_disc: 0.002703414073
+              c_reuse_1: 0.1254945254
+              c_reuse_2: 0.9412089402
+              L_w: 0.3757831985
           box_base:     # mobile:=false
             N: 28
             rho: 0.858627
             task_links: [right_fr3_hand_tcp]
             joint_position:
               c_disc: 0.0
-              c_reuse_1: 0.007333060278
-              c_reuse_2: 0.05499795208
-              L_w: 0.5259309787
+              c_reuse_1: 0.007333014103
+              c_reuse_2: 0.05499760577
+              L_w: 0.4733339132
             joint_velocity:
               c_disc: 0.0
               c_reuse_1: 0.0
               c_reuse_2: 0.0
               L_w: 1.0
             manipulability:
-              c_disc: 0.000231666416
-              c_reuse_1: 0.03311945609
-              c_reuse_2: 0.2483959206
-              L_w: 0.05033603578
+              c_disc: 0.0002911630522
+              c_reuse_1: 0.03565048762
+              c_reuse_2: 0.2673786572
+              L_w: 0.05101273605
             self_collision:
-              c_disc: 0.003000708643
-              c_reuse_1: 0.1224593878
-              c_reuse_2: 0.9184454088
-              L_w: 0.3250417758
+              c_disc: 0.004849424474
+              c_reuse_1: 0.1173971382
+              c_reuse_2: 0.8804785369
+              L_w: 0.3339111871
           thread_cpu: -1  # negative: an isolated CPU
           thread_realtime: true
         nric:
@@ -314,48 +314,48 @@
             task_links: [left_fr3_hand_tcp, right_fr3_hand_tcp]
             joint_position:
               c_disc: 0.0
-              c_reuse_1: 0.00733314905
-              c_reuse_2: 0.05499861788
-              L_w: 0.5259055129
+              c_reuse_1: 0.007333117189
+              c_reuse_2: 0.05499837892
+              L_w: 0.4733119062
             joint_velocity:
               c_disc: 0.0
               c_reuse_1: 0.0
               c_reuse_2: 0.0
               L_w: 1.0
             manipulability:
-              c_disc: 0.0001645043083
-              c_reuse_1: 0.03447458064
-              c_reuse_2: 0.2585593548
-              L_w: 0.05071299391
+              c_disc: 0.0003639981534
+              c_reuse_1: 0.04138518909
+              c_reuse_2: 0.3103889182
+              L_w: 0.05131107633
             self_collision:
-              c_disc: 0.006138158121
-              c_reuse_1: 0.1285722992
-              c_reuse_2: 0.9642922443
-              L_w: 0.497678745
+              c_disc: 0.006130261734
+              c_reuse_1: 0.1267921043
+              c_reuse_2: 0.9509407825
+              L_w: 0.4836925043
           box_base:     # mobile:=false
             N: 28
             rho: 0.858627
             task_links: [left_fr3_hand_tcp, right_fr3_hand_tcp]
             joint_position:
               c_disc: 0.0
-              c_reuse_1: 0.00733314905
-              c_reuse_2: 0.05499861788
-              L_w: 0.5259055129
+              c_reuse_1: 0.007333117189
+              c_reuse_2: 0.05499837892
+              L_w: 0.4733119062
             joint_velocity:
               c_disc: 0.0
               c_reuse_1: 0.0
               c_reuse_2: 0.0
               L_w: 1.0
             manipulability:
-              c_disc: 0.0001645043083
-              c_reuse_1: 0.03447458064
-              c_reuse_2: 0.2585593548
-              L_w: 0.05071299391
+              c_disc: 0.0003639981534
+              c_reuse_1: 0.04138518909
+              c_reuse_2: 0.3103889182
+              L_w: 0.05131107633
             self_collision:
-              c_disc: 0.01147710169
-              c_reuse_1: 0.1275606552
-              c_reuse_2: 0.956704914
-              L_w: 0.4934774015
+              c_disc: 0.008757182877
+              c_reuse_1: 0.1235285509
+              c_reuse_2: 0.9264641318
+              L_w: 0.4701358754
           thread_cpu: -1  # negative: an isolated CPU
           thread_realtime: true
         nric:
