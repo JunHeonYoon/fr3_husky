@@ -36,6 +36,7 @@
   <exec_depend>mujoco_ros_hardware</exec_depend>
   <exec_depend>rosbag2</exec_depend>
   <depend>urdf</depend>
+  <depend>yaml-cpp</depend>
   <depend>realtime_tools</depend>
   <depend>tf2</depend>
   <depend>tf2_msgs</depend>
