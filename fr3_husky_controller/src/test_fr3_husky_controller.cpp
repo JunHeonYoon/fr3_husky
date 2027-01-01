@@ -313,7 +313,7 @@ CallbackReturn TestFr3HuskyController::on_configure(const rclcpp_lifecycle::Stat
     odometry_transform_publisher_ = get_node()->create_publisher<tf2_msgs::msg::TFMessage>(
         "/tf", rclcpp::SystemDefaultsQoS());
     publish_rate_ = params_.publish_rate;
-    mobi_state_pub_buf_.writeFromNonRT(std::make_pair(base_pose_w_, base_vel_b_));
+    mobi_state_pub_buf_.set(std::make_pair(base_pose_w_, base_vel_b_));
 
     joy_msg_received_.store(false, std::memory_order_release);
     estop_button_pressed_.store(false, std::memory_order_release);
@@ -504,7 +504,8 @@ controller_interface::return_type TestFr3HuskyController::update(const rclcpp::T
     updateJointStates();
     updateRobotData();
 
-    mobi_state_pub_buf_.writeFromNonRT(std::make_pair(base_pose_w_, base_vel_b_));
+    // for the publisher; not written in a control cycle in which the publisher reads it
+    mobi_state_pub_buf_.trySet(std::make_pair(base_pose_w_, base_vel_b_));
 
     // -------------------------------------------------------------------------
     // TODO: implement your own controller algorithm
@@ -686,10 +687,11 @@ void TestFr3HuskyController::writeCommandInterfaces(const Eigen::VectorXd& comma
 
     if (static_cast<size_t>(command_mobi.size()) == mobile_dof_)
     {
+        // the wheel states are multiplied by the encoder multiplier, so the command is divided by it
         for (size_t i = 0; i < registered_left_wheel_handles_.size(); ++i)
-            registered_left_wheel_handles_[i].command.get().set_value(command_mobi(0));
+            registered_left_wheel_handles_[i].command.get().set_value(command_mobi(0) / params_.wheel_encoder_multiplier);
         for (size_t i = 0; i < registered_right_wheel_handles_.size(); ++i)
-            registered_right_wheel_handles_[i].command.get().set_value(command_mobi(1));
+            registered_right_wheel_handles_[i].command.get().set_value(command_mobi(1) / params_.wheel_encoder_multiplier);
     }
     else
     {
@@ -951,7 +953,7 @@ void TestFr3HuskyController::setInitfromCurrent()
 
 void TestFr3HuskyController::publishFromMobileStateBuffer()
 {
-    const auto s = *mobi_state_pub_buf_.readFromRT();
+    const auto s = mobi_state_pub_buf_.get();
     const Eigen::Affine2d&  pose_w = s.first;
     const Eigen::Vector3d&  vel_b  = s.second;
     const double yaw = Eigen::Rotation2Dd(pose_w.linear()).angle();

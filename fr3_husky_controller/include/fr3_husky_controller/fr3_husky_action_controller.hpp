@@ -47,6 +47,7 @@ namespace std
 #include "nav_msgs/msg/odometry.hpp"
 #include "sensor_msgs/msg/joy.hpp"
 #include "realtime_tools/realtime_box.hpp"
+#include <realtime_tools/realtime_box_best_effort.hpp>
 #include <realtime_tools/realtime_buffer.h>
 #include "tf2_msgs/msg/tf_message.hpp"
 #include "lifecycle_msgs/msg/state.hpp"
@@ -178,8 +179,8 @@ class FR3HuskyActionController : public controller_interface::ControllerInterfac
         // Publish rate limiter
         double publish_rate_ = 50.0;
 
-        realtime_tools::RealtimeBuffer<std::pair<Eigen::Affine2d, Eigen::Vector3d>> mobi_state_pub_buf_;
-        realtime_tools::RealtimeBuffer<std::pair<Eigen::Affine2d, Eigen::Vector3d>> mobi_state_filtered_pub_buf_;
+        realtime_tools::RealtimeBoxBestEffort<std::pair<Eigen::Affine2d, Eigen::Vector3d>> mobi_state_pub_buf_;
+        realtime_tools::RealtimeBoxBestEffort<std::pair<Eigen::Affine2d, Eigen::Vector3d>> mobi_state_filtered_pub_buf_;
         rclcpp::TimerBase::SharedPtr odom_timer_;
 
         void publishFromMobileStateBuffer();
@@ -202,8 +203,10 @@ class FR3HuskyActionController : public controller_interface::ControllerInterfac
         // ========================================================================
         rclcpp::Subscription<sensor_msgs::msg::Joy>::SharedPtr joy_subscriber_ = nullptr;
         std::atomic<bool> joy_msg_received_{false};
+        std::atomic<int64_t> joy_stamp_ns_{0}; // arrival time of the newest joystick message, steady clock [ns]
         std::atomic<bool> estop_button_pressed_{false};
         bool estop_is_active_{false};
+        bool is_joy_lost_{false};
         bool estop_button_index_warned_{false};
 
         // ========================================================================

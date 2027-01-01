@@ -52,6 +52,7 @@ set(THIS_PACKAGE_INCLUDE_DEPENDS
     action_msgs
     moveit_ros_planning_interface
     srdfdom
+    yaml-cpp
 )
 
 
@@ -124,6 +125,8 @@ target_include_directories(${PROJECT_NAME} PUBLIC
 target_link_libraries(${PROJECT_NAME} PUBLIC
                       fr3_controller_parameters
                       fr3_husky_controller_parameters
+                      fr3_action_controller_parameters
+                      fr3_husky_action_controller_parameters
                       pluginlib::pluginlib
                       rclcpp::rclcpp
                       rclcpp_action::rclcpp_action
@@ -132,6 +135,7 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
                       pinocchio::pinocchio
                       dyros_robot_controller::dyros_robot_controller
                       Franka::Franka
+                      yaml-cpp
 )
 
 pluginlib_export_plugin_description_file(controller_interface fr3_husky_plugin.xml)

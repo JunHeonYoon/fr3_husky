@@ -98,6 +98,7 @@ def render_hpp(class_name: str) -> str:
 #include "nav_msgs/msg/odometry.hpp"
 #include "sensor_msgs/msg/joy.hpp"
 #include "realtime_tools/realtime_box.hpp"
+#include <realtime_tools/realtime_box_best_effort.hpp>
 #include <realtime_tools/realtime_buffer.h>
 #include "tf2_msgs/msg/tf_message.hpp"
 
@@ -347,7 +348,7 @@ private:
     std::shared_ptr<rclcpp::Publisher<nav_msgs::msg::Odometry>>    odometry_publisher_           = nullptr;
     std::shared_ptr<rclcpp::Publisher<tf2_msgs::msg::TFMessage>>   odometry_transform_publisher_ = nullptr;
     double publish_rate_{{50.0}};
-    realtime_tools::RealtimeBuffer<std::pair<Eigen::Affine2d, Eigen::Vector3d>> mobi_state_pub_buf_;
+    realtime_tools::RealtimeBoxBestEffort<std::pair<Eigen::Affine2d, Eigen::Vector3d>> mobi_state_pub_buf_;
     rclcpp::TimerBase::SharedPtr odom_timer_;
 
     // ========================================================================
@@ -679,7 +680,7 @@ CallbackReturn {class_name}::on_configure(const rclcpp_lifecycle::State& /*previ
     odometry_transform_publisher_ = get_node()->create_publisher<tf2_msgs::msg::TFMessage>(
         "/tf", rclcpp::SystemDefaultsQoS());
     publish_rate_ = params_.publish_rate;
-    mobi_state_pub_buf_.writeFromNonRT(std::make_pair(base_pose_w_, base_vel_b_));
+    mobi_state_pub_buf_.set(std::make_pair(base_pose_w_, base_vel_b_));
 
     joy_msg_received_.store(false, std::memory_order_release);
     estop_button_pressed_.store(false, std::memory_order_release);
@@ -870,7 +871,8 @@ controller_interface::return_type {class_name}::update(const rclcpp::Time& /*tim
     updateJointStates();
     updateRobotData();
 
-    mobi_state_pub_buf_.writeFromNonRT(std::make_pair(base_pose_w_, base_vel_b_));
+    // for the publisher; not written in a control cycle in which the publisher reads it
+    mobi_state_pub_buf_.trySet(std::make_pair(base_pose_w_, base_vel_b_));
 
     // -------------------------------------------------------------------------
     // TODO: implement your own controller algorithm
@@ -1052,10 +1054,11 @@ void {class_name}::writeCommandInterfaces(const Eigen::VectorXd& command_mani, c
 
     if (static_cast<size_t>(command_mobi.size()) == mobile_dof_)
     {{
+        // the wheel states are multiplied by the encoder multiplier, so the command is divided by it
         for (size_t i = 0; i < registered_left_wheel_handles_.size(); ++i)
-            registered_left_wheel_handles_[i].command.get().set_value(command_mobi(0));
+            registered_left_wheel_handles_[i].command.get().set_value(command_mobi(0) / params_.wheel_encoder_multiplier);
         for (size_t i = 0; i < registered_right_wheel_handles_.size(); ++i)
-            registered_right_wheel_handles_[i].command.get().set_value(command_mobi(1));
+            registered_right_wheel_handles_[i].command.get().set_value(command_mobi(1) / params_.wheel_encoder_multiplier);
     }}
     else
     {{
@@ -1317,7 +1320,7 @@ void {class_name}::setInitfromCurrent()
 
 void {class_name}::publishFromMobileStateBuffer()
 {{
-    const auto s = *mobi_state_pub_buf_.readFromRT();
+    const auto s = mobi_state_pub_buf_.get();
     const Eigen::Affine2d&  pose_w = s.first;
     const Eigen::Vector3d&  vel_b  = s.second;
     const double yaw = Eigen::Rotation2Dd(pose_w.linear()).angle();

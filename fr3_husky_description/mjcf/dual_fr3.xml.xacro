@@ -29,7 +29,7 @@
     <xacro:arg name="hand" default="true" />
 
     <!-- Is the end-effector a UMI tip? -->
-    <xacro:arg name="umi_tip" default="true" />
+    <xacro:arg name="umi_tip" default="false" />
 
     <!-- Is base husky or just box-shaped? -->
     <xacro:arg name="mobile" default="false"/>

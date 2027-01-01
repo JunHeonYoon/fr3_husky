@@ -1,7 +1,9 @@
 #include "fr3_husky_controller/fr3_husky_action_controller.hpp"
 
 #include <time.h>
+#include <filesystem>
 #include <unordered_set>
+#include <yaml-cpp/yaml.h>
 #include <controller_manager_msgs/srv/list_hardware_interfaces.hpp>
 
 namespace fr3_husky_controller
@@ -9,6 +11,11 @@ namespace fr3_husky_controller
 namespace
 {
     constexpr const char* kJoyTopic = "/joy";
+
+    int64_t steadyNowNs()
+    {
+        return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
 }  // namespace
 
 controller_interface::InterfaceConfiguration FR3HuskyActionController::state_interface_configuration() const
@@ -292,6 +299,26 @@ CallbackReturn FR3HuskyActionController::on_configure(const rclcpp_lifecycle::St
     try
     {
         robot_data = std::make_shared<drc::MobileManipulator::RobotData>(dt_, p, j, a, urdf_xml, srdf_xml, description_pkg, true);
+        robot_data->setEffortLimitWithoutGravity(true); // the torque command is sent without the gravity torque
+
+        // Identified joint dynamics (joint_dynamics.<joint name>.<armature | damping | frictionloss>), if the launch gives them
+        std::map<std::string, double> joint_dynamics;
+        get_node()->get_parameters("joint_dynamics", joint_dynamics);
+        std::vector<std::pair<std::string, double>> joint_armature, joint_damping, joint_friction;
+        for (const auto & [name, value] : joint_dynamics)
+        {
+            const auto dot = name.rfind('.');
+            const std::string joint_name = name.substr(0, dot);
+            const std::string quantity = name.substr(dot + 1);
+            if (quantity == "armature") joint_armature.emplace_back(joint_name, value);
+            else if (quantity == "damping") joint_damping.emplace_back(joint_name, value);
+            else if (quantity == "frictionloss") joint_friction.emplace_back(joint_name, value);
+        }
+        robot_data->setJointArmature(joint_armature);
+        robot_data->setJointDamping(joint_damping);
+        robot_data->setJointFriction(joint_friction);
+        LOGI(get_node(), "Joint dynamics in the robot model: armature of %zu, damping of %zu and friction of %zu joints",
+             joint_armature.size(), joint_damping.size(), joint_friction.size());
 
         LOGI(get_node(), robot_data->getVerbose().c_str());
     }
@@ -299,6 +326,25 @@ CallbackReturn FR3HuskyActionController::on_configure(const rclcpp_lifecycle::St
     {
         LOGE(get_node(), "Failed to initialize RobotData: %s", e.what());
         return CallbackReturn::ERROR;
+    }
+
+    // Acceleration limits of the FR3 joints (temporary: a URDF of version 1.0 does not carry them)
+    try
+    {
+        const YAML::Node acc_limit = YAML::LoadFile(description_pkg + "/config/acceleration_limit.yaml");
+        std::vector<std::tuple<std::string, double, double>> joint_acc_limits;
+        for (const auto & name : params_.robot_name) // left, right or both
+        {
+            for (const auto & joint : acc_limit) // fr3_joint1 ... fr3_joint7
+            {
+                joint_acc_limits.emplace_back(name + "_" + joint.first.as<std::string>(), joint.second["lower"].as<double>(), joint.second["upper"].as<double>());
+            }
+        }
+        robot_data->setJointAccelerationLimit(joint_acc_limits);
+    }
+    catch (const YAML::Exception & e)
+    {
+        LOGW(get_node(), "The joint acceleration limits are not set: %s", e.what());
     }
 
     std::shared_ptr<drc::MobileManipulator::RobotController> robot_controller = std::make_shared<drc::MobileManipulator::RobotController>(robot_data);
@@ -354,8 +400,8 @@ CallbackReturn FR3HuskyActionController::on_configure(const rclcpp_lifecycle::St
 
     publish_rate_ = params_.publish_rate;
 
-    mobi_state_pub_buf_.writeFromNonRT(std::make_pair(model_updater_->base_pose_w_wheel_, model_updater_->base_vel_b_wheel_));
-    mobi_state_filtered_pub_buf_.writeFromNonRT(std::make_pair(model_updater_->base_pose_w_, model_updater_->base_vel_b_));
+    mobi_state_pub_buf_.set(std::make_pair(model_updater_->base_pose_w_wheel_, model_updater_->base_vel_b_wheel_));
+    mobi_state_filtered_pub_buf_.set(std::make_pair(model_updater_->base_pose_w_, model_updater_->base_vel_b_));
 
     joy_msg_received_.store(false, std::memory_order_release);
     estop_button_pressed_.store(false, std::memory_order_release);
@@ -518,6 +564,8 @@ CallbackReturn FR3HuskyActionController::on_activate(const rclcpp_lifecycle::Sta
         }
     }
 
+    // the time without a joystick message is counted from the activation
+    joy_stamp_ns_.store(steadyNowNs(), std::memory_order_release);
     const bool joy_connected = isJoyConnected();
     if (params_.use_estop && !joy_connected)
     {
@@ -587,21 +635,29 @@ controller_interface::return_type FR3HuskyActionController::update(const rclcpp:
         }
     #endif
 
-    if (params_.use_estop && !isJoyConnected())
+    // without the joystick the e-stop cannot be given: the active goal is ended and the robot is held
+    const bool is_joy_lost = params_.use_estop && !isJoyConnected();
+    if (is_joy_lost && !is_joy_lost_)
     {
-        LOGE(get_node(), "Joystick disconnected while e-stop is enabled.");
-        return controller_interface::return_type::ERROR;
+        LOGE(get_node(), "Joystick disconnected while e-stop is enabled. The robot is held until the joystick is connected again.");
     }
+    else if (!is_joy_lost && is_joy_lost_)
+    {
+        LOGI(get_node(), "Joystick connected again.");
+    }
+    is_joy_lost_ = is_joy_lost;
 
     struct timespec update_start_ts;
     clock_gettime(CLOCK_MONOTONIC, &update_start_ts);
 
     play_time_ = get_node()->now().seconds();
+    model_updater_->latchTorqueCommand();
     model_updater_->updateJointStates();
     model_updater_->updateRobotData();
 
-    mobi_state_pub_buf_.writeFromNonRT(std::make_pair(model_updater_->base_pose_w_wheel_, model_updater_->base_vel_b_wheel_));
-    mobi_state_filtered_pub_buf_.writeFromNonRT(std::make_pair(model_updater_->base_pose_w_, model_updater_->base_vel_b_));
+    // for the publisher; not written in a control cycle in which the publisher reads it
+    mobi_state_pub_buf_.trySet(std::make_pair(model_updater_->base_pose_w_wheel_, model_updater_->base_vel_b_wheel_));
+    mobi_state_filtered_pub_buf_.trySet(std::make_pair(model_updater_->base_pose_w_, model_updater_->base_vel_b_));
 
     // 1. Deactivate current server if it is done or canceled.
     if (active_server_)
@@ -609,7 +665,7 @@ controller_interface::return_type FR3HuskyActionController::update(const rclcpp:
         const bool cancel = active_server_->consumeCancelRequest();
         const bool still_active = active_server_->isActive();
 
-        if (cancel || !still_active)
+        if (cancel || !still_active || is_joy_lost_)
         {
             active_server_->onDeactivated();
             active_server_.reset();
@@ -630,7 +686,12 @@ controller_interface::return_type FR3HuskyActionController::update(const rclcpp:
             }
         }
 
-        if (best)
+        if (best && is_joy_lost_)
+        {
+            // a goal that arrives without the joystick is ended without being started
+            best->onDeactivated();
+        }
+        else if (best)
         {
             if (!active_server_)
             {
@@ -877,7 +938,7 @@ bool FR3HuskyActionController::setJointIndex(const std::string& urdf_xml, drc::M
 void FR3HuskyActionController::publishFromMobileStateBuffer()
 {
     // /odom topic: raw wheel odometry (independent EKF input, no feedback loop)
-    const std::pair<Eigen::Affine2d, Eigen::Vector3d> s_raw = *mobi_state_pub_buf_.readFromRT();
+    const std::pair<Eigen::Affine2d, Eigen::Vector3d> s_raw = mobi_state_pub_buf_.get();
     const Eigen::Affine2d base_pose_raw = s_raw.first;
     const Eigen::Vector3d base_vel_raw  = s_raw.second;
 
@@ -886,7 +947,7 @@ void FR3HuskyActionController::publishFromMobileStateBuffer()
     q_raw.setRPY(0.0, 0.0, yaw_raw);
 
     // TF odom → base_link: filtered pose when available, else raw wheel
-    const std::pair<Eigen::Affine2d, Eigen::Vector3d> s_filt = *mobi_state_filtered_pub_buf_.readFromRT();
+    const std::pair<Eigen::Affine2d, Eigen::Vector3d> s_filt = mobi_state_filtered_pub_buf_.get();
     const Eigen::Affine2d base_pose_tf = s_filt.first;
 
     const double yaw_tf = Eigen::Rotation2Dd(base_pose_tf.linear()).angle();
@@ -950,6 +1011,7 @@ void FR3HuskyActionController::publishFromMobileStateBuffer()
 void FR3HuskyActionController::onJoyMessage(const sensor_msgs::msg::Joy::SharedPtr msg)
 {
     joy_msg_received_.store(true, std::memory_order_release);
+    joy_stamp_ns_.store(steadyNowNs(), std::memory_order_release);
 
     if (!msg)
     {
@@ -976,7 +1038,10 @@ void FR3HuskyActionController::onJoyMessage(const sensor_msgs::msg::Joy::SharedP
 
 bool FR3HuskyActionController::isJoyConnected() const
 {
-    return joy_subscriber_ && joy_subscriber_->get_publisher_count() > 0;
+    if (!joy_subscriber_ || joy_subscriber_->get_publisher_count() == 0) return false;
+    // a joystick node sends messages at its autorepeat rate: without messages its joystick is lost
+    if (params_.joy_timeout <= 0.0) return true;
+    return 1e-9 * static_cast<double>(steadyNowNs() - joy_stamp_ns_.load(std::memory_order_acquire)) <= params_.joy_timeout;
 }
 
 bool FR3HuskyActionController::loadDRCGains(

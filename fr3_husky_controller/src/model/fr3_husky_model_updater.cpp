@@ -256,6 +256,9 @@ void FR3HuskyModelUpdater::updateRobotData()
         base_vel_b_  = base_vel_b_wheel_;
     }
 
+    // A wheel velocity command integrated from the base acceleration gives the base velocity; the measured one arrives late
+    if (use_wheel_vel_desired_) base_vel_b_ = robot_data_->computeBaseVel(wheel_pos_, wheel_vel_desired_);
+
     base_vel_w_.head(2) = base_pose_w_.linear() * base_vel_b_.head(2);
     base_vel_w_(2) = base_vel_b_(2);
 
@@ -264,7 +267,7 @@ void FR3HuskyModelUpdater::updateRobotData()
                                       Eigen::Rotation2Dd(base_pose_w_.linear()).angle()};
 
     robot_data_->updateState(base_pose_w,  wheel_pos_, q_total_,
-                             base_vel_w_,  wheel_vel_, qdot_total_);
+                             base_vel_w_,  use_wheel_vel_desired_ ? wheel_vel_desired_ : wheel_vel_, qdot_total_);
 
     if (franka_robot_model_) // use franka_robot_model_
     {
@@ -450,12 +453,13 @@ void FR3HuskyModelUpdater:: writeCommand(const Eigen::VectorXd& command_mani, co
                 haltCommands();
                 return;
             }
-            robot_handle_.mani_joints[i].command.get().set_value(command_mani(cmd_idx));
+            // a torque command is sent within its limits
+            robot_handle_.mani_joints[i].command.get().set_value((has_position_command_interface_ || has_velocity_command_interface_) ? command_mani(cmd_idx) : limitTorque(i, command_mani(cmd_idx)));
         }
         
-        // for Husky
-        for (size_t i = 0; i < robot_handle_.left_wheels.size(); ++i) robot_handle_.left_wheels[i].command.get().set_value(command_mobi(0));
-        for (size_t i = 0; i < robot_handle_.right_wheels.size(); ++i) robot_handle_.right_wheels[i].command.get().set_value(command_mobi(1));
+        // for Husky: the wheel states are multiplied by the encoder multiplier, so the command is divided by it
+        for (size_t i = 0; i < robot_handle_.left_wheels.size(); ++i) robot_handle_.left_wheels[i].command.get().set_value(command_mobi(0) / wheel_encoder_multiplier_);
+        for (size_t i = 0; i < robot_handle_.right_wheels.size(); ++i) robot_handle_.right_wheels[i].command.get().set_value(command_mobi(1) / wheel_encoder_multiplier_);
 
     }
     else
@@ -553,7 +557,7 @@ void FR3HuskyModelUpdater::haltCommands()
                 const double q_curr = robot_handle_.mani_joints[i].state[kPositionIndex].get().get_value();
                 const double qdot_curr = (has_velocity_state_interface_) ? robot_handle_.mani_joints[i].state[kVelocityIndex].get().get_value() : 0.0;
 
-                robot_handle_.mani_joints[i].command.get().set_value(kp[arm_idx] * (q_halted - q_curr) - kv[arm_idx] * (qdot_curr));
+                robot_handle_.mani_joints[i].command.get().set_value(limitTorque(i, kp[arm_idx] * (q_halted - q_curr) - kv[arm_idx] * (qdot_curr)));
             }
         }
     }

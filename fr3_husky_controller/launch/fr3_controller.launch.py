@@ -45,6 +45,13 @@ def _normalize_robot_sides(robot_sides):
     return normalized
 
 
+def _shutdown_if_failed(event, context):
+    # the launch does not go on when the joint dynamics could not be applied to MuJoCo
+    if event.returncode != 0:
+        return [Shutdown(reason='the joint dynamics were not applied to MuJoCo')]
+    return None
+
+
 def _launch_setup(context, *args, **kwargs):
     robot_sides = _normalize_robot_sides(
         _parse_robot_side(LaunchConfiguration('robot_side').perform(context))
@@ -105,6 +112,13 @@ def _launch_setup(context, *args, **kwargs):
                        'right_franka_gripper/joint_states']
     else:
         jsp_sources = [joint_states_topic, f'{robot_sides[0]}_franka_gripper/joint_states']
+
+    # Identified joint dynamics: the parameter files of the selected arms (an arm without a file keeps its defaults)
+    joint_dynamics_files = [
+        path for path in (
+            os.path.join(get_package_share_directory('fr3_husky_description'), 'config', 'dynamics', f'{side}_fr3_dynamics.yaml')
+            for side in robot_sides)
+        if os.path.isfile(path)]
 
     #  controller_manager parameters
     cm_params = [controllers_yaml, {'robot_description': robot_description}]
@@ -229,8 +243,9 @@ def _launch_setup(context, *args, **kwargs):
             executable='apply_mujoco_parameters.py',
             name='mujoco_dynamics_loader',
             namespace=namespace,
-            parameters=[{'robot_sides': robot_sides}],
+            parameters=joint_dynamics_files,
             output='screen',
+            on_exit=_shutdown_if_failed,
         ))
 
     return nodes

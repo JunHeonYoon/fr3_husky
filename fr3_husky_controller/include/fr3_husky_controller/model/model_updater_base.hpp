@@ -80,7 +80,8 @@ class ModelUpdaterBase
                                 const std::vector<std::string>& robot_names,
                                 const std::vector<std::string>& ee_names);
         void setFrankaModel(std::vector<std::unique_ptr<franka_semantic_components::FrankaRobotModel>>* franka_robot_model) { franka_robot_model_ = franka_robot_model; }
-        void setRobotHandles(RobotHandle&& robot_handle) { robot_handle_ = std::move(robot_handle); }
+        void setRobotHandles(RobotHandle&& robot_handle);
+        void latchTorqueCommand() { torque_command_prev_ = torque_command_; } // once at the start of a control cycle
         virtual void updateJointStates() = 0;
         virtual void updateRobotData() = 0;
         virtual void haltCommands() = 0;
@@ -126,10 +127,19 @@ class ModelUpdaterBase
         const size_t virtual_dof_{3};
         double dt_{0.0};
         const std::string arm_id_{"fr3"};
+        double torque_cut_max_{0.0}; // [Nm] largest change of a joint's torque command by its limits
 
 
     protected:
         int jointNameToIndex(const std::string& iface_name);
+        // torque command: every torque command is kept within the torque limit of the FR3 and the rate limit of its
+        // hardware interface (franka::kMaxTorqueRate)
+        static constexpr std::array<double, FR3_DOF> kMaxTorque{87.0, 87.0, 87.0, 87.0, 12.0, 12.0, 12.0}; // [Nm], without the gravity torque
+        static constexpr double kMaxTorqueRate = 1000.0; // [Nm/s]
+        double limitTorque(size_t i, double torque);     // torque command of the i-th manipulator joint handle
+        std::vector<double> torque_max_;                 // torque limit of each manipulator joint handle
+        std::vector<double> torque_command_;             // torque command of each manipulator joint handle
+        std::vector<double> torque_command_prev_;        // that of the previous control cycle
         
     protected:
         rclcpp_lifecycle::LifecycleNode::SharedPtr node_;

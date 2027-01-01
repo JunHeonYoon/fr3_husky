@@ -1,5 +1,7 @@
 #include "fr3_husky_controller/fr3_action_controller.hpp"
 
+#include <filesystem>
+#include <yaml-cpp/yaml.h>
 #include <time.h>
 #include <cstring>
 
@@ -269,6 +271,26 @@ CallbackReturn FR3ActionController::on_configure(const rclcpp_lifecycle::State& 
     try
     {
         robot_data = std::make_shared<drc::Manipulator::RobotData>(dt_, urdf_xml, srdf_xml, description_pkg, true);
+        robot_data->setEffortLimitWithoutGravity(true); // the torque command is sent without the gravity torque
+
+        // Identified joint dynamics (joint_dynamics.<joint name>.<armature | damping | frictionloss>), if the launch gives them
+        std::map<std::string, double> joint_dynamics;
+        get_node()->get_parameters("joint_dynamics", joint_dynamics);
+        std::vector<std::pair<std::string, double>> joint_armature, joint_damping, joint_friction;
+        for (const auto & [name, value] : joint_dynamics)
+        {
+            const auto dot = name.rfind('.');
+            const std::string joint_name = name.substr(0, dot);
+            const std::string quantity = name.substr(dot + 1);
+            if (quantity == "armature") joint_armature.emplace_back(joint_name, value);
+            else if (quantity == "damping") joint_damping.emplace_back(joint_name, value);
+            else if (quantity == "frictionloss") joint_friction.emplace_back(joint_name, value);
+        }
+        robot_data->setJointArmature(joint_armature);
+        robot_data->setJointDamping(joint_damping);
+        robot_data->setJointFriction(joint_friction);
+        LOGI(get_node(), "Joint dynamics in the robot model: armature of %zu, damping of %zu and friction of %zu joints",
+             joint_armature.size(), joint_damping.size(), joint_friction.size());
         
         LOGI(get_node(), robot_data->getVerbose().c_str());
     }
@@ -276,6 +298,25 @@ CallbackReturn FR3ActionController::on_configure(const rclcpp_lifecycle::State& 
     {
         LOGE(get_node(), "Failed to initialize RobotData: %s", e.what());
         return CallbackReturn::ERROR;
+    }
+
+    // Acceleration limits of the FR3 joints (temporary: a URDF of version 1.0 does not carry them)
+    try
+    {
+        const YAML::Node acc_limit = YAML::LoadFile(description_pkg + "/config/acceleration_limit.yaml");
+        std::vector<std::tuple<std::string, double, double>> joint_acc_limits;
+        for (const auto & name : params_.robot_name) // left, right or both
+        {
+            for (const auto & joint : acc_limit) // fr3_joint1 ... fr3_joint7
+            {
+                joint_acc_limits.emplace_back(name + "_" + joint.first.as<std::string>(), joint.second["lower"].as<double>(), joint.second["upper"].as<double>());
+            }
+        }
+        robot_data->setJointAccelerationLimit(joint_acc_limits);
+    }
+    catch (const YAML::Exception & e)
+    {
+        LOGW(get_node(), "The joint acceleration limits are not set: %s", e.what());
     }
 
     std::shared_ptr<drc::Manipulator::RobotController> robot_controller = std::make_shared<drc::Manipulator::RobotController>(robot_data);
@@ -495,6 +536,7 @@ controller_interface::return_type FR3ActionController::update(const rclcpp::Time
     clock_gettime(CLOCK_MONOTONIC, &update_start_ts);
 
     play_time_ = get_node()->now().seconds();
+    model_updater_->latchTorqueCommand();
     model_updater_->updateJointStates();
     model_updater_->updateRobotData();
 

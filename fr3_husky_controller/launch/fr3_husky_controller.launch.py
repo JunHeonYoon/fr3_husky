@@ -50,6 +50,8 @@ def _launch_setup(context, *args, **kwargs):
         _parse_robot_side(LaunchConfiguration('robot_side').perform(context))
     )
     use_mujoco        = LaunchConfiguration('use_mujoco').perform(context)
+    # the hardware interface of the real Husky commands its four wheel joints
+    as_two_wheels = LaunchConfiguration('as_two_wheels').perform(context) if use_mujoco.lower() == 'true' else 'false'
     load_gripper      = LaunchConfiguration('load_gripper').perform(context)
     load_azure        = LaunchConfiguration('load_azure').perform(context)
     load_d435i        = LaunchConfiguration('load_d435i').perform(context)
@@ -77,7 +79,7 @@ def _launch_setup(context, *args, **kwargs):
         mjcf_path = os.path.join(pkg_desc, 'mjcf', 'dual_fr3_husky.xml.xacro')
         xacro_mappings = {
             'ros2_control': 'true', 'with_sc': 'false', 'fix_finger': 'false',
-            'hand': load_gripper, 'virtual_joint': 'false', 'as_two_wheels': 'false',
+            'hand': load_gripper, 'virtual_joint': 'false', 'as_two_wheels': as_two_wheels,
             'use_azure': load_azure, 'use_d435i': load_d435i,
             'use_mujoco': use_mujoco, 'use_fake_hardware': use_fake_hardware,
             'fake_sensor_commands': fake_sensor_commands,
@@ -89,7 +91,7 @@ def _launch_setup(context, *args, **kwargs):
             'ros2_control': 'true', 'with_sc': 'false', 'fix_finger': 'false',
             'side': robot_sides[0], 'hand': load_gripper,
             'use_azure': load_azure, 'use_d435i': load_d435i,
-            'virtual_joint': 'false', 'as_two_wheels': 'false',
+            'virtual_joint': 'false', 'as_two_wheels': as_two_wheels,
             'use_mujoco': use_mujoco, 'use_fake_hardware': use_fake_hardware,
             'fake_sensor_commands': fake_sensor_commands,
         }
@@ -111,13 +113,14 @@ def _launch_setup(context, *args, **kwargs):
     # controller_manager parameters
     cm_params = [controllers_yaml, {'robot_description': robot_description}]
     if use_mujoco.lower() == 'true':
-        xacro_args = f' hand:={load_gripper} use_azure:={load_azure} use_d435i:={load_d435i}'
+        xacro_args = f' hand:={load_gripper} use_azure:={load_azure} use_d435i:={load_d435i} as_two_wheels:={as_two_wheels}'
         if not is_dual:
             xacro_args += f' side:={robot_sides[0]}'
         cm_params.extend([
             {'mujoco_scene_xacro_path': mjcf_path},
             {'mujoco_scene_xacro_args': xacro_args},
-            os.path.join(pkg_ctrl, 'config', 'fr3_husky_ros_controllers_mujoco.yaml'),
+            os.path.join(pkg_ctrl, 'config', 'fr3_husky_ros_controllers_mujoco_two_wheels.yaml' if as_two_wheels.lower() == 'true'
+                                             else 'fr3_husky_ros_controllers_mujoco.yaml'),
         ])
 
     # robot_state_publisher: direct subscription when using MuJoCo
@@ -288,6 +291,7 @@ def generate_launch_description():
         DeclareLaunchArgument('load_azure',           default_value='false',                     description='Load Azure Kinect (true/false)'),
         DeclareLaunchArgument('load_d435i',           default_value='false',                     description='Load D435i camera (true/false)'),
         DeclareLaunchArgument('use_mujoco',           default_value='false',                     description='Use MuJoCo hardware interface'),
+        DeclareLaunchArgument('as_two_wheels',        default_value='false',                     description='MuJoCo only: Husky with two actuated wheels (true/false)'),
         DeclareLaunchArgument('use_fake_hardware',    default_value='false',                     description='Use fake hardware'),
         DeclareLaunchArgument('fake_sensor_commands', default_value='false',                     description='Fake sensor commands'),
         OpaqueFunction(function=_launch_setup),

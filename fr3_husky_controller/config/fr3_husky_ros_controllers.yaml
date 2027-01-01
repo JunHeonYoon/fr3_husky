@@ -90,6 +90,7 @@
 
       use_estop: true
       estop_button_index: 5
+      joy_timeout: 0.5  # [s] longest time between two joystick messages (0: not checked)
 
       linear.x.max_velocity: 1.0
       linear.x.max_acceleration: 1.0
@@ -169,6 +170,7 @@
 
       use_estop: true
       estop_button_index: 5
+      joy_timeout: 0.5  # [s] longest time between two joystick messages (0: not checked)
 
       linear.x.max_velocity: 1.0
       linear.x.max_acceleration: 1.0
@@ -255,6 +257,7 @@
 
       use_estop: true
       estop_button_index: 5
+      joy_timeout: 0.5  # [s] longest time between two joystick messages (0: not checked)
 
       linear.x.max_velocity: 1.0
       linear.x.max_acceleration: 1.0

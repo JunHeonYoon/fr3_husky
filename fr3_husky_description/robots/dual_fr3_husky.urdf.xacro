@@ -27,7 +27,7 @@
     <xacro:arg name="fix_finger" default="false"/>
 
     <!-- Is the end-effector a UMI tip? -->
-    <xacro:arg name="umi_tip" default="true" />
+    <xacro:arg name="umi_tip" default="false" />
 
     <!-- Add virtual joint? -->
     <xacro:arg name="virtual_joint" default="false"/>

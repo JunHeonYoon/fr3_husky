@@ -1,35 +1,38 @@
-joint1:
-  armature: 0.6028407268531485
-  damping: 6.433238842349328
-  frictionloss: 0.6843873978153439
-  delay: 0.004
-joint2:
-  armature: 0.7563586659148086
-  damping: 6.4277147220683375
-  frictionloss: 0.7252800294829266
-  delay: 0.004
-joint3:
-  armature: 0.7728756166772598
-  damping: 6.325833236582209
-  frictionloss: 0.6280813037981231
-  delay: 0.004
-joint4:
-  armature: 0.4422914955310055
-  damping: 5.726875392854064
-  frictionloss: 0.4709704029050277
-  delay: 0.004
-joint5:
-  armature: 0.5407948118811647
-  damping: 4.6407746965643035
-  frictionloss: 0.27712181747031095
-  delay: 0.004
-joint6:
-  armature: 0.46149668959006374
-  damping: 3.503685479190505
-  frictionloss: 0.5355654793993626
-  delay: 0.004
-joint7:
-  armature: 0.4009831574552228
-  damping: 2.8767725696075277
-  frictionloss: 0.482633719349335
-  delay: 0.004
+/**:
+  ros__parameters:
+    joint_dynamics:
+      left_fr3_joint1:
+        armature: 0.6028407268531485
+        damping: 6.433238842349328
+        frictionloss: 0.6843873978153439
+        delay: 0.004
+      left_fr3_joint2:
+        armature: 0.7563586659148086
+        damping: 6.4277147220683375
+        frictionloss: 0.7252800294829266
+        delay: 0.004
+      left_fr3_joint3:
+        armature: 0.7728756166772598
+        damping: 6.325833236582209
+        frictionloss: 0.6280813037981231
+        delay: 0.004
+      left_fr3_joint4:
+        armature: 0.4422914955310055
+        damping: 5.726875392854064
+        frictionloss: 0.4709704029050277
+        delay: 0.004
+      left_fr3_joint5:
+        armature: 0.5407948118811647
+        damping: 4.6407746965643035
+        frictionloss: 0.27712181747031095
+        delay: 0.004
+      left_fr3_joint6:
+        armature: 0.46149668959006374
+        damping: 3.503685479190505
+        frictionloss: 0.5355654793993626
+        delay: 0.004
+      left_fr3_joint7:
+        armature: 0.4009831574552228
+        damping: 2.8767725696075277
+        frictionloss: 0.482633719349335
+        delay: 0.004

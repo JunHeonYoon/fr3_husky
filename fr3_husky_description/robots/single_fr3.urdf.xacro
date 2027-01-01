@@ -34,7 +34,7 @@
     <xacro:arg name="fix_finger" default="false"/>
 
     <!-- Is the end-effector a UMI tip? -->
-    <xacro:arg name="umi_tip" default="true" />
+    <xacro:arg name="umi_tip" default="false" />
 
     <!-- Add Azure Kinect to the Husky Base? -->
     <xacro:arg name="use_azure" default="true" />
