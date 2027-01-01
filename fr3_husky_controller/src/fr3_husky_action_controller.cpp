@@ -296,6 +296,25 @@ CallbackReturn FR3HuskyActionController::on_configure(const rclcpp_lifecycle::St
         robot_data = std::make_shared<drc::MobileManipulator::RobotData>(dt_, p, j, a, urdf_xml, srdf_xml, description_pkg, true);
         robot_data->setEffortLimitWithoutGravity(true); // the torque command is sent without the gravity torque
 
+        // Identified joint dynamics (joint_dynamics.<joint name>.<armature | damping | frictionloss>), if the launch gives them
+        std::map<std::string, double> joint_dynamics;
+        get_node()->get_parameters("joint_dynamics", joint_dynamics);
+        std::vector<std::pair<std::string, double>> joint_armature, joint_damping, joint_friction;
+        for (const auto & [name, value] : joint_dynamics)
+        {
+            const auto dot = name.rfind('.');
+            const std::string joint_name = name.substr(0, dot);
+            const std::string quantity = name.substr(dot + 1);
+            if (quantity == "armature") joint_armature.emplace_back(joint_name, value);
+            else if (quantity == "damping") joint_damping.emplace_back(joint_name, value);
+            else if (quantity == "frictionloss") joint_friction.emplace_back(joint_name, value);
+        }
+        robot_data->setJointArmature(joint_armature);
+        robot_data->setJointDamping(joint_damping);
+        robot_data->setJointFriction(joint_friction);
+        LOGI(get_node(), "Joint dynamics in the robot model: armature of %zu, damping of %zu and friction of %zu joints",
+             joint_armature.size(), joint_damping.size(), joint_friction.size());
+
         LOGI(get_node(), robot_data->getVerbose().c_str());
     }
     catch (const std::exception & e)

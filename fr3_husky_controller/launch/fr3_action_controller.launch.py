@@ -61,6 +61,13 @@ def _absolute_namespace(raw_value):
     return f'/{value}' if value else ''
 
 
+def _shutdown_if_failed(event, context):
+    # the launch does not go on when the joint dynamics could not be applied to MuJoCo
+    if event.returncode != 0:
+        return [Shutdown(reason='the joint dynamics were not applied to MuJoCo')]
+    return None
+
+
 def _launch_setup(context, *args, **kwargs):
     overrides = kwargs.get('overrides', {})
     digital_twin_role = kwargs.get('digital_twin_role', 'standalone')
@@ -131,8 +138,16 @@ def _launch_setup(context, *args, **kwargs):
     else:
         jsp_sources = [joint_states_topic, f'{robot_sides[0]}_franka_gripper/joint_states']
 
+    # Identified joint dynamics: the parameter files of the selected arms (an arm without a file keeps its defaults)
+    joint_dynamics_files = [
+        path for path in (
+            os.path.join(get_package_share_directory('fr3_husky_description'), 'config', 'dynamics', f'{side}_fr3_dynamics.yaml')
+            for side in robot_sides)
+        if os.path.isfile(path)]
+
     #  controller_manager parameters 
     cm_params = [controllers_yaml, {'robot_description': robot_description}]
+    cm_params += joint_dynamics_files  # for the robot model of the controller
     if use_mujoco.lower() == 'true':
         digital_twin_parameters = {}
         if digital_twin_role == 'simulation':
@@ -525,8 +540,9 @@ def _launch_setup(context, *args, **kwargs):
             executable='apply_mujoco_parameters.py',
             name='mujoco_dynamics_loader',
             namespace=namespace,
-            parameters=[{'robot_sides': robot_sides}],
+            parameters=joint_dynamics_files,
             output='screen',
+            on_exit=_shutdown_if_failed,
         ))
 
     return nodes

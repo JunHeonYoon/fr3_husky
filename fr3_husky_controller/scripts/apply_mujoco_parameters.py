@@ -1,33 +1,33 @@
 #!/usr/bin/env python3
-"""Load per-arm FR3 calibration YAML and apply it to a MuJoCo instance.
+"""Apply the joint dynamics given as ROS parameters to a MuJoCo instance.
 
-Robot-specific file discovery and validation deliberately live in this package;
-the MuJoCo backend only exposes a robot-agnostic parameter action.
+The parameters are joint_dynamics.<joint name>.<armature | damping |
+frictionloss | delay>; the launch file gives them from the parameter files of
+the robot. The MuJoCo backend only exposes a robot-agnostic parameter action.
 """
 
 from __future__ import annotations
 
 import math
-from pathlib import Path
 from typing import Any
 
-from ament_index_python.packages import get_package_share_directory
 import rclpy
 from rclpy.action import ActionClient
 from rclpy.node import Node
-import yaml
 
 from mujoco_ros_hardware.action import ApplyDynamicsParameters
 
 
 class MujocoDynamicsLoader(Node):
     def __init__(self) -> None:
-        super().__init__('mujoco_dynamics_loader')
-        self.declare_parameter('robot_sides', ['left'])
-        self.declare_parameter('action_name', 'apply_dynamics_parameters')
-        self.declare_parameter('transition_duration_sec', 0.5)
-        self.declare_parameter('settling_duration_sec', 0.2)
-        self.declare_parameter('server_timeout_sec', 60.0)
+        super().__init__('mujoco_dynamics_loader',
+                         automatically_declare_parameters_from_overrides=True)
+        for name, value in (('action_name', 'apply_dynamics_parameters'),
+                            ('transition_duration_sec', 0.5),
+                            ('settling_duration_sec', 0.2),
+                            ('server_timeout_sec', 60.0)):
+            if not self.has_parameter(name):
+                self.declare_parameter(name, value)
 
     @staticmethod
     def _number(entry: dict[str, Any], key: str, joint: str) -> float:
@@ -37,49 +37,28 @@ class MujocoDynamicsLoader(Node):
         return value
 
     def load_goal(self) -> ApplyDynamicsParameters.Goal | None:
-        sides = [str(value).lower() for value in
-                 self.get_parameter('robot_sides').value]
-        if not sides or any(side not in ('left', 'right') for side in sides):
-            raise ValueError('robot_sides must contain left and/or right')
+        joints: dict[str, dict[str, Any]] = {}
+        for name, parameter in self.get_parameters_by_prefix(
+                'joint_dynamics').items():
+            joint, _, key = name.rpartition('.')
+            joints.setdefault(joint, {})[key] = parameter.value
 
-        config_dir = Path(get_package_share_directory(
-            'fr3_husky_description')) / 'config' / 'dynamics'
         goal = ApplyDynamicsParameters.Goal()
-        missing: list[str] = []
-        for side in sides:
-            path = config_dir / f'{side}_fr3_dynamics.yaml'
-            if not path.is_file():
-                missing.append(str(path))
-                continue
-            document = yaml.safe_load(path.read_text(encoding='utf-8')) or {}
-            expected = [f'joint{index}' for index in range(1, 8)]
-            if set(document) != set(expected):
+        required = {'armature', 'damping', 'frictionloss', 'delay'}
+        for joint in sorted(joints):
+            entry = joints[joint]
+            if set(entry) != required:
                 raise ValueError(
-                    f'{path} must contain exactly joint1 through joint7')
-            for local_joint in expected:
-                entry = document[local_joint]
-                joint = f'{side}_fr3_{local_joint}'
-                required = {'armature', 'damping', 'frictionloss', 'delay'}
-                if set(entry) != required:
-                    raise ValueError(
-                        f'{path}:{local_joint} must contain exactly '
-                        f'{sorted(required)}')
-                goal.joint_names.append(joint)
-                goal.armature.append(
-                    self._number(entry, 'armature', local_joint))
-                goal.damping.append(
-                    self._number(entry, 'damping', local_joint))
-                goal.frictionloss.append(
-                    self._number(entry, 'frictionloss', local_joint))
-                goal.actuator_names.append(joint)
-                goal.actuator_delay.append(
-                    self._number(entry, 'delay', local_joint))
-            self.get_logger().info(f'loaded calibration: {path}')
+                    f'joint_dynamics.{joint} must contain exactly '
+                    f'{sorted(required)}')
+            goal.joint_names.append(joint)
+            goal.armature.append(self._number(entry, 'armature', joint))
+            goal.damping.append(self._number(entry, 'damping', joint))
+            goal.frictionloss.append(
+                self._number(entry, 'frictionloss', joint))
+            goal.actuator_names.append(joint)
+            goal.actuator_delay.append(self._number(entry, 'delay', joint))
 
-        if missing:
-            self.get_logger().warn(
-                'no calibration for: ' + ', '.join(missing) +
-                '; those arms retain MJCF defaults')
         if not goal.joint_names:
             return None
         goal.generation = 0
@@ -96,11 +75,12 @@ class MujocoDynamicsLoader(Node):
     def run(self) -> int:
         try:
             goal = self.load_goal()
-        except (KeyError, TypeError, ValueError, yaml.YAMLError) as error:
-            self.get_logger().error(f'invalid dynamics calibration: {error}')
+        except (KeyError, TypeError, ValueError) as error:
+            self.get_logger().error(f'invalid joint dynamics: {error}')
             return 2
         if goal is None:
-            self.get_logger().info('no FR3 dynamics calibration to apply')
+            self.get_logger().info(
+                'no joint dynamics given; MuJoCo retains its MJCF defaults')
             return 0
 
         action_name = str(self.get_parameter('action_name').value)
