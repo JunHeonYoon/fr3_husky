@@ -200,6 +200,10 @@ void ViveTracker::onStart()
     fr3_husky_model_updater_.use_wheel_vel_desired_ = control_mode_ >= 3 && teleop_mode_ >= 2;
     if(fr3_husky_model_updater_.use_wheel_vel_desired_) fr3_husky_model_updater_.wheel_vel_desired_ = fr3_husky_model_updater_.wheel_vel_;
 
+    // QPID starts without the values of the previous goal
+    fr3_husky_model_updater_.robot_controller_->mani.resetQPID();
+    fr3_husky_model_updater_.robot_controller_->moma.resetQPID();
+
     waiting_for_jtc_.store(false, std::memory_order_relaxed);
 
     RCLCPP_INFO(node_->get_logger(), "[%s] started", name_.c_str());

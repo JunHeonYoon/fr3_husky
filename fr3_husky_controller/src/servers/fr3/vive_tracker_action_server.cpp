@@ -181,6 +181,9 @@ void ViveTracker::onStart()
         ee_data_[right_controller_ee_name_].setDesired();
     }
 
+    // QPID starts without the values of the previous goal
+    fr3_model_updater_.robot_controller_->resetQPID();
+
     RCLCPP_INFO(node_->get_logger(), "[%s] started", name_.c_str());
 }
 
