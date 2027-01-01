@@ -69,6 +69,12 @@ fr3_action_controller:
     description: "CPU used by joint-excitation MoveIt/FK preflight and runtime collision checks; -1 inherits the controller affinity."
   }
 
+  control_thread_cpu: {
+    type: int,
+    default_value: -1,
+    description: "CPU to which the control loop thread is pinned (negative: an isolated CPU, not pinned if there is none)",
+    read_only: true
+  }
   dyros_robot_controller:
     manipulator_joint_gains:
       kp: {

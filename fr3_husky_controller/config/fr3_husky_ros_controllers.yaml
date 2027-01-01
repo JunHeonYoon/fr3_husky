@@ -99,6 +99,7 @@
       angular.z.max_velocity: 1.0
       angular.z.max_acceleration: 1.0
       angular.z.max_jerk: 0.0
+      control_thread_cpu: -1  # negative: an isolated CPU
       dyros_robot_controller:
         manipulator_joint_gains:
           kp: [600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0]
@@ -179,6 +180,7 @@
       angular.z.max_velocity: 1.0
       angular.z.max_acceleration: 1.0
       angular.z.max_jerk: 0.0
+      control_thread_cpu: -1  # negative: an isolated CPU
       dyros_robot_controller:
         manipulator_joint_gains:
           kp: [600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0]
@@ -266,6 +268,7 @@
       angular.z.max_velocity: 1.0
       angular.z.max_acceleration: 1.0
       angular.z.max_jerk: 0.0
+      control_thread_cpu: -1  # negative: an isolated CPU
       dyros_robot_controller:
         manipulator_joint_gains:
           kp: [600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0,

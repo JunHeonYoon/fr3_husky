@@ -68,6 +68,7 @@
         - effort
       manipulator_command_interface:
         effort
+      control_thread_cpu: -1  # negative: an isolated CPU
       dyros_robot_controller:
         manipulator_joint_gains:
           kp: [600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0]
@@ -113,6 +114,7 @@
         - effort
       manipulator_command_interface:
         effort
+      control_thread_cpu: -1  # negative: an isolated CPU
       dyros_robot_controller:
         manipulator_joint_gains:
           kp: [600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0]
@@ -165,6 +167,7 @@
         - effort
       manipulator_command_interface: 
         effort
+      control_thread_cpu: -1  # negative: an isolated CPU
       dyros_robot_controller:
         manipulator_joint_gains:
           kp: [600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0,
