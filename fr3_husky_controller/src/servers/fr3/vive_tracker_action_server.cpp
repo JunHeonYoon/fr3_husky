@@ -184,6 +184,8 @@ void ViveTracker::onStart()
     // QPID starts without the values of the previous goal
     fr3_model_updater_.robot_controller_->resetQPID();
 
+    fr3_model_updater_.torque_cut_max_ = 0.0;
+
     RCLCPP_INFO(node_->get_logger(), "[%s] started", name_.c_str());
 }
 
@@ -460,6 +462,8 @@ void ViveTracker::onStop(StopReason reason)
         reason_str = "aborted";
     }
 
+    if(fr3_model_updater_.torque_cut_max_ > 0.0) RCLCPP_INFO(node_->get_logger(), "[%s] torque command limits: changed the command by at most %.2f Nm",
+                                             name_.c_str(), fr3_model_updater_.torque_cut_max_);
     RCLCPP_INFO(node_->get_logger(), "[%s] stopped (%s)", name_.c_str(), reason_str);
 }
 

@@ -226,7 +226,8 @@ void FR3ModelUpdater::writeCommand(const Eigen::VectorXd& command)
                 haltCommands();
                 return;
             }
-            robot_handle_.mani_joints[i].command.get().set_value(command(cmd_idx));
+            // a torque command is sent within its limits
+            robot_handle_.mani_joints[i].command.get().set_value((has_position_command_interface_ || has_velocity_command_interface_) ? command(cmd_idx) : limitTorque(i, command(cmd_idx)));
         }
     }
     else
@@ -311,7 +312,7 @@ void FR3ModelUpdater::haltCommands()
                 const double q_curr = robot_handle_.mani_joints[i].state[kPositionIndex].get().get_value();
                 const double qdot_curr = (has_velocity_state_interface_) ? robot_handle_.mani_joints[i].state[kVelocityIndex].get().get_value() : 0.0;
 
-                robot_handle_.mani_joints[i].command.get().set_value(kp[arm_idx] * (q_halted - q_curr) - kv[arm_idx] * (qdot_curr));
+                robot_handle_.mani_joints[i].command.get().set_value(limitTorque(i, kp[arm_idx] * (q_halted - q_curr) - kv[arm_idx] * (qdot_curr)));
             }
         }
     }

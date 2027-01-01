@@ -1,5 +1,8 @@
 #include "fr3_husky_controller/model/model_updater_base.hpp"
 
+#include <algorithm>
+#include <cmath>
+
 namespace fr3_husky_controller
 {
 
@@ -15,6 +18,28 @@ int ModelUpdaterBase::jointNameToIndex(const std::string& iface_name)
         }
     }
     return -1;
+}
+
+void ModelUpdaterBase::setRobotHandles(RobotHandle&& robot_handle)
+{
+    robot_handle_ = std::move(robot_handle);
+    torque_command_.assign(robot_handle_.mani_joints.size(), 0.0);
+    torque_command_prev_ = torque_command_;
+    torque_max_.resize(robot_handle_.mani_joints.size());
+    for (size_t i = 0; i < torque_max_.size(); ++i)
+    {
+        const int joint_idx = jointNameToIndex(robot_handle_.mani_joints[i].command.get().get_name());
+        torque_max_[i] = kMaxTorque[joint_idx >= 0 ? joint_idx : i % FR3_DOF];
+    }
+}
+
+double ModelUpdaterBase::limitTorque(const size_t i, const double torque)
+{
+    const double max_change = kMaxTorqueRate * dt_;
+    const double limited = torque_command_prev_[i] + std::clamp(std::clamp(torque, -torque_max_[i], torque_max_[i]) - torque_command_prev_[i], -max_change, max_change);
+    torque_cut_max_ = std::max(torque_cut_max_, std::abs(torque - limited));
+    torque_command_[i] = limited;
+    return limited;
 }
 
 void ModelUpdaterBase::setInterfaceFlags(bool has_position_state_interface,
