@@ -11,6 +11,7 @@
   <buildtool_depend>ament_cmake</buildtool_depend>
 
   <build_depend>ros2_control_cmake</build_depend>
+  <depend>control_msgs</depend>
 
   <depend>ament_index_cpp</depend>
   <depend>controller_interface</depend>
@@ -41,6 +42,7 @@
   <depend>nav_msgs</depend>
 
   <!-- MoveIt2 planning interface (used by move_to_joint_server) -->
+  <depend>moveit_msgs</depend>
   <depend>moveit_ros_planning_interface</depend>
   <depend>franka_msgs</depend>
   <depend>action_msgs</depend>
