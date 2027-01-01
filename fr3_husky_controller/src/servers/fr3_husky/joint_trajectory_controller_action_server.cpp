@@ -116,6 +116,7 @@ void JointTrajectoryController::onGoalAccepted(const ActionT::Goal& goal)
 
 void JointTrajectoryController::onStart()
 {
+    model_updater_.clearJointReference();
     fr3_husky_model_updater_.setInitFromCurrent();
     q_hold_           = fr3_husky_model_updater_.q_total_;
     start_time_set_   = false;
@@ -241,11 +242,13 @@ JointTrajectoryController::ComputeResult JointTrajectoryController::compute(
     {
         if (!fr3_husky_model_updater_.robot_controller_)
         {
+            model_updater_.clearJointReference();
             RCLCPP_ERROR_THROTTLE(node_->get_logger(), *node_->get_clock(), 1000,
                                   "[%s] robot_controller_ is null", name_.c_str());
             result_error_code_ = ActionT::Result::INVALID_GOAL;
             return ComputeResult::ABORTED;
         }
+        model_updater_.setJointReference(q_desired, qdot_desired);
         const Eigen::VectorXd torque =
             fr3_husky_model_updater_.robot_controller_->mani.moveJointTorqueStep(
                 q_desired, qdot_desired, false);
@@ -255,18 +258,21 @@ JointTrajectoryController::ComputeResult JointTrajectoryController::compute(
     }
     else if (model_updater_.HasVelocityCommandInterface())
     {
+        model_updater_.setJointReference(q_desired, qdot_desired);
         fr3_husky_model_updater_.qdot_desired_total_ = qdot_desired;
         fr3_husky_model_updater_.writeCommand(fr3_husky_model_updater_.qdot_desired_total_,
                                               wheel_zero);
     }
     else if (model_updater_.HasPositionCommandInterface())
     {
+        model_updater_.setJointReference(q_desired, qdot_desired);
         fr3_husky_model_updater_.q_desired_total_ = q_desired;
         fr3_husky_model_updater_.writeCommand(fr3_husky_model_updater_.q_desired_total_,
                                               wheel_zero);
     }
     else
     {
+        model_updater_.clearJointReference();
         RCLCPP_ERROR_THROTTLE(node_->get_logger(), *node_->get_clock(), 1000,
                               "[%s] No suitable command interface", name_.c_str());
         result_error_code_ = ActionT::Result::INVALID_GOAL;
@@ -336,6 +342,7 @@ JointTrajectoryController::ComputeResult JointTrajectoryController::compute(
 
 void JointTrajectoryController::onStop(StopReason reason)
 {
+    model_updater_.clearJointReference();
     model_updater_.haltCommands();
 
     const char* rs = (reason == StopReason::CANCELED)  ? "canceled"  :
