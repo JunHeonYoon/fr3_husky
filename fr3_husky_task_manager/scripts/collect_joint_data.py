@@ -293,10 +293,13 @@ class DataCollectionNode(Node):
         return future.result()
 
     def wait_for_interfaces(self, timeout: float) -> None:
-        if not self._move_client.wait_for_server(timeout_sec=timeout):
-            raise RuntimeError("MoveToJoint action server is unavailable")
+        self.wait_for_validation_interfaces(timeout)
         if not self._excitation_client.wait_for_server(timeout_sec=timeout):
             raise RuntimeError("JointExcitation action server is unavailable")
+
+    def wait_for_validation_interfaces(self, timeout: float) -> None:
+        if not self._move_client.wait_for_server(timeout_sec=timeout):
+            raise RuntimeError("MoveToJoint action server is unavailable")
         if not self._synchronization_client.wait_for_service(timeout_sec=timeout):
             raise RuntimeError("Digital-twin synchronization service is unavailable")
         deadline = time.monotonic() + timeout

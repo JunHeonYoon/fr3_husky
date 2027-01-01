@@ -47,3 +47,24 @@ After the pilot succeeds, replace `pilot` with `all`. The script refuses to
 move unless the MoveIt action, excitation action, synchronization service, and
 rosbag metadata subscriber are all present. A failed trajectory stops the run
 unless `--continue-on-failure` is specified.
+
+For the final comparison, run the ordinary MoveIt sequence once with the
+nominal dynamics YAML installed and once with the identified YAML installed.
+Restart the controller launch after changing the YAML so MuJoCo loads the
+selected parameters. The condition argument is a label; the exact active YAML
+contents are also recorded in the bag.
+
+```bash
+ros2 run task_manager run_validation.py \
+  --config $(ros2 pkg prefix task_manager)/share/task_manager/config/robot_validation.yaml \
+  --robot-side dual --condition nominal
+
+# Replace the dynamics YAML, restart the controller/twin launch, then:
+ros2 run task_manager run_validation.py \
+  --config $(ros2 pkg prefix task_manager)/share/task_manager/config/robot_validation.yaml \
+  --robot-side dual --condition identified
+```
+
+Each run synchronizes the digital twin once at READY, then executes the same
+sequence without further state resets. The resulting bags are moved manually
+to the offline computer for nominal-versus-identified plots and statistics.

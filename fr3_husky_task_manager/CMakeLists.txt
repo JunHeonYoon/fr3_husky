@@ -5,6 +5,7 @@ find_package(ament_cmake REQUIRED)
 
 install(PROGRAMS
   scripts/collect_joint_data.py
+  scripts/run_validation.py
   DESTINATION lib/${PROJECT_NAME}
 )
 install(DIRECTORY config DESTINATION share/${PROJECT_NAME})
