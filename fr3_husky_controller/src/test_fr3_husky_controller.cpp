@@ -686,10 +686,11 @@ void TestFr3HuskyController::writeCommandInterfaces(const Eigen::VectorXd& comma
 
     if (static_cast<size_t>(command_mobi.size()) == mobile_dof_)
     {
+        // the wheel states are multiplied by the encoder multiplier, so the command is divided by it
         for (size_t i = 0; i < registered_left_wheel_handles_.size(); ++i)
-            registered_left_wheel_handles_[i].command.get().set_value(command_mobi(0));
+            registered_left_wheel_handles_[i].command.get().set_value(command_mobi(0) / params_.wheel_encoder_multiplier);
         for (size_t i = 0; i < registered_right_wheel_handles_.size(); ++i)
-            registered_right_wheel_handles_[i].command.get().set_value(command_mobi(1));
+            registered_right_wheel_handles_[i].command.get().set_value(command_mobi(1) / params_.wheel_encoder_multiplier);
     }
     else
     {
