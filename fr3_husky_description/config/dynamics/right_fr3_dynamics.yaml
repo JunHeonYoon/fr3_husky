@@ -2,37 +2,37 @@
   ros__parameters:
     joint_dynamics:
       right_fr3_joint1:
-        armature: 0.9102158538871266
-        damping: 0.53079229276278
-        frictionloss: 0.5394001954746563
-        delay: 0.0
+        armature: 0.6564152387599802
+        damping: 5.939245005691861
+        frictionloss: 0.6260052620316161
+        delay: 0.003
       right_fr3_joint2:
-        armature: 0.685195194896114
-        damping: 4.929515595156083
-        frictionloss: 1.7760848998830672
-        delay: 0.0
+        armature: 0.8586805577299509
+        damping: 6.5551180294509885
+        frictionloss: 0.7187803920724041
+        delay: 0.003
       right_fr3_joint3:
-        armature: 0.5799223108799215
-        damping: 2.126518944318488
-        frictionloss: 1.2231416277789402
-        delay: 0.0
+        armature: 0.6313290223405023
+        damping: 5.843502105902185
+        frictionloss: 0.6191507535719506
+        delay: 0.003
       right_fr3_joint4:
-        armature: 0.43757087111013027
-        damping: 4.5567151873547
-        frictionloss: 0.26889378993412116
-        delay: 0.0
+        armature: 0.5105769230397343
+        damping: 6.325384595213436
+        frictionloss: 0.1538475566668902
+        delay: 0.003
       right_fr3_joint5:
-        armature: 0.3898128274366001
-        damping: 6.16528239719072
-        frictionloss: 1.0992005708077843
-        delay: 0.0
+        armature: 0.5584641021225683
+        damping: 4.147827486844438
+        frictionloss: 0.6049828389215878
+        delay: 0.003
       right_fr3_joint6:
-        armature: 0.733244970349617
-        damping: 5.438417960870468
-        frictionloss: 0.8593816287768868
-        delay: 0.0
+        armature: 0.40160349185810085
+        damping: 3.81142747778951
+        frictionloss: 0.4463810721665101
+        delay: 0.003
       right_fr3_joint7:
-        armature: 0.354777244133923
-        damping: 3.9977142411526367
-        frictionloss: 0.5845514174745958
-        delay: 0.0
+        armature: 0.6238067871949411
+        damping: 4.510326732216649
+        frictionloss: 0.33266396550508054
+        delay: 0.003
