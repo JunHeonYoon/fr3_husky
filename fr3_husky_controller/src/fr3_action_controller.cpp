@@ -532,6 +532,16 @@ controller_interface::return_type FR3ActionController::update(const rclcpp::Time
         }
     #endif
 
+    if (!control_thread_pinned_)
+    {
+        // update() runs in the control loop thread
+        control_thread_pinned_ = true;
+        if (control_thread_cpu_ >= 0 && !robot_utils::pinCurrentThread(control_thread_cpu_))
+        {
+            LOGW(get_node(), "Cannot pin the control loop thread to CPU %d.", control_thread_cpu_);
+        }
+    }
+
     struct timespec update_start_ts;
     clock_gettime(CLOCK_MONOTONIC, &update_start_ts);
 
@@ -892,6 +902,22 @@ bool FR3ActionController::loadDRCGains(std::shared_ptr<drc::Manipulator::RobotCo
     robot_controller->setQPIDGain(qpid_tracking, qpid_mani_vel_damping, qpid_mani_acc_damping);
     robot_controller->setHQPIKGain(qpik_tracking, qpik_mani_damping, qpik_mani_acc_damping);
     robot_controller->setHQPIDGain(qpid_tracking, qpid_mani_vel_damping, qpid_mani_acc_damping);
+
+    // Control loop thread: a negative CPU is replaced by an isolated CPU
+    control_thread_cpu_ = static_cast<int>(params_.control_thread_cpu);
+    if (control_thread_cpu_ < 0)
+    {
+        const std::vector<int> isolated_cpus = robot_utils::readCpuList("isolated");
+        if (!isolated_cpus.empty())
+        {
+            control_thread_cpu_ = isolated_cpus.front();
+        }
+        else
+        {
+            LOGW(get_node(), "No isolated CPU for the control loop thread: it is not pinned.");
+        }
+    }
+    LOGI(get_node(), "CPU of the control loop thread: %d (negative: not pinned)", control_thread_cpu_);
     return true;
 }
 
