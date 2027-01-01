@@ -30,6 +30,7 @@ class DigitalTwinSupervisor(Node):
         self.declare_parameter('synchronization_joint_names', Parameter.Type.STRING_ARRAY)
         self.declare_parameter('joint_state_topics', Parameter.Type.STRING_ARRAY)
         self.declare_parameter('robot_state_topics', Parameter.Type.STRING_ARRAY)
+        self.declare_parameter('require_robot_time', True)
         self.declare_parameter('state_source_timeout_ms', 250)
         self.declare_parameter('max_state_source_skew_ms', 120)
         self.declare_parameter('allow_missing_joint_velocity', False)
@@ -45,6 +46,7 @@ class DigitalTwinSupervisor(Node):
         self.declare_parameter('sim_controller_name', 'dual_fr3_digital_twin_controller')
 
         self.synchronize_on_start = self.get_parameter('synchronize_on_start').value
+        self.require_robot_time = bool(self.get_parameter('require_robot_time').value)
         self.synchronization_period_cycles = int(self.get_parameter('synchronization_period_cycles').value)
         if self.synchronization_period_cycles < 0:
             raise ValueError('synchronization_period_cycles must be >= 0')
@@ -358,10 +360,11 @@ class DigitalTwinSupervisor(Node):
         sim_timeout = float(self.get_parameter('sim_state_timeout_ms').value) / 1000.0
 
         stale_robot_topics = []
-        for topic, progress in self.robot_progress.items():
-            last_advance = progress['last_advance_wall']
-            if last_advance is None or now - last_advance > robot_time_timeout:
-                stale_robot_topics.append(topic)
+        if self.require_robot_time:
+            for topic, progress in self.robot_progress.items():
+                last_advance = progress['last_advance_wall']
+                if last_advance is None or now - last_advance > robot_time_timeout:
+                    stale_robot_topics.append(topic)
 
         if self.last_command_wall is None or self.last_feedback_wall is None:
             if now - self.start_wall > startup_timeout:
@@ -373,9 +376,10 @@ class DigitalTwinSupervisor(Node):
                     now - self.last_feedback_wall <= sim_timeout and
                     not stale_robot_topics):
                 self.ever_healthy = True
+                required_streams = 'command, feedback, and FCI robot-time' \
+                    if self.require_robot_time else 'command and feedback'
                 self.get_logger().info(
-                    'Digital twin command, FCI robot-time, and feedback streams are '
-                    'simultaneously healthy.')
+                    f'Digital twin {required_streams} streams are simultaneously healthy.')
             elif now - self.start_wall > startup_timeout:
                 self._fail_together(
                     'startup timeout before command and feedback were simultaneously fresh')

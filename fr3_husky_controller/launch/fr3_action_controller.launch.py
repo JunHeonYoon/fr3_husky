@@ -621,6 +621,7 @@ def _twin_or_single_setup(context, *args, **kwargs):
                 'synchronization_joint_names': synchronization_joint_names,
                 'joint_state_topics': synchronization_joint_state_topics,
                 'robot_state_topics': robot_state_topics,
+                'require_robot_time': current('use_fake_hardware').lower() != 'true',
             },
         ],
         on_exit=Shutdown(reason='Digital-twin manager exited'),
