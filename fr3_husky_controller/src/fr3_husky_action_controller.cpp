@@ -292,6 +292,7 @@ CallbackReturn FR3HuskyActionController::on_configure(const rclcpp_lifecycle::St
     try
     {
         robot_data = std::make_shared<drc::MobileManipulator::RobotData>(dt_, p, j, a, urdf_xml, srdf_xml, description_pkg, true);
+        robot_data->setEffortLimitWithoutGravity(true); // the torque command is sent without the gravity torque
 
         LOGI(get_node(), robot_data->getVerbose().c_str());
     }
