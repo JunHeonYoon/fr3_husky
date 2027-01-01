@@ -376,8 +376,8 @@ CallbackReturn FR3HuskyActionController::on_configure(const rclcpp_lifecycle::St
 
     publish_rate_ = params_.publish_rate;
 
-    mobi_state_pub_buf_.writeFromNonRT(std::make_pair(model_updater_->base_pose_w_wheel_, model_updater_->base_vel_b_wheel_));
-    mobi_state_filtered_pub_buf_.writeFromNonRT(std::make_pair(model_updater_->base_pose_w_, model_updater_->base_vel_b_));
+    mobi_state_pub_buf_.set(std::make_pair(model_updater_->base_pose_w_wheel_, model_updater_->base_vel_b_wheel_));
+    mobi_state_filtered_pub_buf_.set(std::make_pair(model_updater_->base_pose_w_, model_updater_->base_vel_b_));
 
     joy_msg_received_.store(false, std::memory_order_release);
     estop_button_pressed_.store(false, std::memory_order_release);
@@ -623,8 +623,9 @@ controller_interface::return_type FR3HuskyActionController::update(const rclcpp:
     model_updater_->updateJointStates();
     model_updater_->updateRobotData();
 
-    mobi_state_pub_buf_.writeFromNonRT(std::make_pair(model_updater_->base_pose_w_wheel_, model_updater_->base_vel_b_wheel_));
-    mobi_state_filtered_pub_buf_.writeFromNonRT(std::make_pair(model_updater_->base_pose_w_, model_updater_->base_vel_b_));
+    // for the publisher; not written in a control cycle in which the publisher reads it
+    mobi_state_pub_buf_.trySet(std::make_pair(model_updater_->base_pose_w_wheel_, model_updater_->base_vel_b_wheel_));
+    mobi_state_filtered_pub_buf_.trySet(std::make_pair(model_updater_->base_pose_w_, model_updater_->base_vel_b_));
 
     // 1. Deactivate current server if it is done or canceled.
     if (active_server_)
@@ -900,7 +901,7 @@ bool FR3HuskyActionController::setJointIndex(const std::string& urdf_xml, drc::M
 void FR3HuskyActionController::publishFromMobileStateBuffer()
 {
     // /odom topic: raw wheel odometry (independent EKF input, no feedback loop)
-    const std::pair<Eigen::Affine2d, Eigen::Vector3d> s_raw = *mobi_state_pub_buf_.readFromRT();
+    const std::pair<Eigen::Affine2d, Eigen::Vector3d> s_raw = mobi_state_pub_buf_.get();
     const Eigen::Affine2d base_pose_raw = s_raw.first;
     const Eigen::Vector3d base_vel_raw  = s_raw.second;
 
@@ -909,7 +910,7 @@ void FR3HuskyActionController::publishFromMobileStateBuffer()
     q_raw.setRPY(0.0, 0.0, yaw_raw);
 
     // TF odom → base_link: filtered pose when available, else raw wheel
-    const std::pair<Eigen::Affine2d, Eigen::Vector3d> s_filt = *mobi_state_filtered_pub_buf_.readFromRT();
+    const std::pair<Eigen::Affine2d, Eigen::Vector3d> s_filt = mobi_state_filtered_pub_buf_.get();
     const Eigen::Affine2d base_pose_tf = s_filt.first;
 
     const double yaw_tf = Eigen::Rotation2Dd(base_pose_tf.linear()).angle();

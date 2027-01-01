@@ -313,7 +313,7 @@ CallbackReturn TestFr3HuskyController::on_configure(const rclcpp_lifecycle::Stat
     odometry_transform_publisher_ = get_node()->create_publisher<tf2_msgs::msg::TFMessage>(
         "/tf", rclcpp::SystemDefaultsQoS());
     publish_rate_ = params_.publish_rate;
-    mobi_state_pub_buf_.writeFromNonRT(std::make_pair(base_pose_w_, base_vel_b_));
+    mobi_state_pub_buf_.set(std::make_pair(base_pose_w_, base_vel_b_));
 
     joy_msg_received_.store(false, std::memory_order_release);
     estop_button_pressed_.store(false, std::memory_order_release);
@@ -504,7 +504,8 @@ controller_interface::return_type TestFr3HuskyController::update(const rclcpp::T
     updateJointStates();
     updateRobotData();
 
-    mobi_state_pub_buf_.writeFromNonRT(std::make_pair(base_pose_w_, base_vel_b_));
+    // for the publisher; not written in a control cycle in which the publisher reads it
+    mobi_state_pub_buf_.trySet(std::make_pair(base_pose_w_, base_vel_b_));
 
     // -------------------------------------------------------------------------
     // TODO: implement your own controller algorithm
@@ -952,7 +953,7 @@ void TestFr3HuskyController::setInitfromCurrent()
 
 void TestFr3HuskyController::publishFromMobileStateBuffer()
 {
-    const auto s = *mobi_state_pub_buf_.readFromRT();
+    const auto s = mobi_state_pub_buf_.get();
     const Eigen::Affine2d&  pose_w = s.first;
     const Eigen::Vector3d&  vel_b  = s.second;
     const double yaw = Eigen::Rotation2Dd(pose_w.linear()).angle();

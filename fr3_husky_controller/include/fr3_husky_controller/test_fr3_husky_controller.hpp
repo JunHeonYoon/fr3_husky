@@ -32,6 +32,7 @@
 #include "nav_msgs/msg/odometry.hpp"
 #include "sensor_msgs/msg/joy.hpp"
 #include "realtime_tools/realtime_box.hpp"
+#include <realtime_tools/realtime_box_best_effort.hpp>
 #include <realtime_tools/realtime_buffer.h>
 #include "tf2_msgs/msg/tf_message.hpp"
 
@@ -281,7 +282,7 @@ private:
     std::shared_ptr<rclcpp::Publisher<nav_msgs::msg::Odometry>>    odometry_publisher_           = nullptr;
     std::shared_ptr<rclcpp::Publisher<tf2_msgs::msg::TFMessage>>   odometry_transform_publisher_ = nullptr;
     double publish_rate_{50.0};
-    realtime_tools::RealtimeBuffer<std::pair<Eigen::Affine2d, Eigen::Vector3d>> mobi_state_pub_buf_;
+    realtime_tools::RealtimeBoxBestEffort<std::pair<Eigen::Affine2d, Eigen::Vector3d>> mobi_state_pub_buf_;
     rclcpp::TimerBase::SharedPtr odom_timer_;
 
     // ========================================================================
