@@ -86,6 +86,7 @@ recording_config:
       - /digital_twin/command
       - /digital_twin/command_batch
       - /digital_twin/synchronization
+      - /experiment/trajectory_metadata
       - /mujoco/digital_twin/state_batch
       - /dual_fr3/joint_states
       - /joint_states
