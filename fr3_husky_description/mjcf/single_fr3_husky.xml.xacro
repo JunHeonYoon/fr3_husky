@@ -30,6 +30,8 @@
 
     <!-- Should an end-effector be mounted at the flange? -->
     <xacro:arg name="hand" default="true" />
+    <!-- Husky with two actuated wheels at the centre of each side? -->
+    <xacro:arg name="as_two_wheels" default="false" />
 
     <!-- Is the end-effector a UMI tip? -->
     <xacro:arg name="umi_tip" default="false" />
@@ -126,7 +128,7 @@
 
         <body name="root" pos="0 0 0">
             <joint name="world_joint" type="free" stiffness="0" damping="0" frictionloss="0" armature="0" />
-            <xacro:husky prefix="" as_two_wheels="false">
+            <xacro:husky prefix="" as_two_wheels="$(arg as_two_wheels)">
                 <additional_comp>
                     <body name="top_structure_link" pos="0 0 0.248">
                         <inertial pos="-0.108 0 0.252" mass="36.436" fullinertia="6.35 7.648 3.775 0.001 1.711 -0.004" />
@@ -199,7 +201,7 @@
     </worldbody>
 
     <!-- Wheel actuators -->
-    <xacro:husky_wheel_actuator prefix="" as_two_wheels="false"/>
+    <xacro:husky_wheel_actuator prefix="" as_two_wheels="$(arg as_two_wheels)"/>
 
     <xacro:husky_sensors prefix=""/>
 
