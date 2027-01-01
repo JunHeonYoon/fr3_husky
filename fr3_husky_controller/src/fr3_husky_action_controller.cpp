@@ -11,6 +11,11 @@ namespace fr3_husky_controller
 namespace
 {
     constexpr const char* kJoyTopic = "/joy";
+
+    int64_t steadyNowNs()
+    {
+        return std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
 }  // namespace
 
 controller_interface::InterfaceConfiguration FR3HuskyActionController::state_interface_configuration() const
@@ -559,6 +564,8 @@ CallbackReturn FR3HuskyActionController::on_activate(const rclcpp_lifecycle::Sta
         }
     }
 
+    // the time without a joystick message is counted from the activation
+    joy_stamp_ns_.store(steadyNowNs(), std::memory_order_release);
     const bool joy_connected = isJoyConnected();
     if (params_.use_estop && !joy_connected)
     {
@@ -1004,6 +1011,7 @@ void FR3HuskyActionController::publishFromMobileStateBuffer()
 void FR3HuskyActionController::onJoyMessage(const sensor_msgs::msg::Joy::SharedPtr msg)
 {
     joy_msg_received_.store(true, std::memory_order_release);
+    joy_stamp_ns_.store(steadyNowNs(), std::memory_order_release);
 
     if (!msg)
     {
@@ -1030,7 +1038,10 @@ void FR3HuskyActionController::onJoyMessage(const sensor_msgs::msg::Joy::SharedP
 
 bool FR3HuskyActionController::isJoyConnected() const
 {
-    return joy_subscriber_ && joy_subscriber_->get_publisher_count() > 0;
+    if (!joy_subscriber_ || joy_subscriber_->get_publisher_count() == 0) return false;
+    // a joystick node sends messages at its autorepeat rate: without messages its joystick is lost
+    if (params_.joy_timeout <= 0.0) return true;
+    return 1e-9 * static_cast<double>(steadyNowNs() - joy_stamp_ns_.load(std::memory_order_acquire)) <= params_.joy_timeout;
 }
 
 bool FR3HuskyActionController::loadDRCGains(

@@ -118,6 +118,11 @@ fr3_husky_action_controller:
     default_value: 0,
     description: "Joy message button index used for e-stop. While pressed, wheel commands are forced to zero.",
   }
+  joy_timeout: {
+    type: double,
+    default_value: 0.5,
+    description: "Longest time (s) between two joystick messages before the joystick is taken as lost while the e-stop is enabled. 0 disables the check.",
+  }
   linear:
     x:
       max_velocity: {

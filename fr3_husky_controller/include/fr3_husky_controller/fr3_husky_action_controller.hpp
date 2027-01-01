@@ -203,6 +203,7 @@ class FR3HuskyActionController : public controller_interface::ControllerInterfac
         // ========================================================================
         rclcpp::Subscription<sensor_msgs::msg::Joy>::SharedPtr joy_subscriber_ = nullptr;
         std::atomic<bool> joy_msg_received_{false};
+        std::atomic<int64_t> joy_stamp_ns_{0}; // arrival time of the newest joystick message, steady clock [ns]
         std::atomic<bool> estop_button_pressed_{false};
         bool estop_is_active_{false};
         bool is_joy_lost_{false};
