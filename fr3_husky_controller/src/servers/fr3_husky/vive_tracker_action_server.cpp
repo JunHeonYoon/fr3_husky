@@ -206,6 +206,9 @@ void ViveTracker::onStart()
     fr3_husky_model_updater_.use_wheel_vel_desired_ = control_mode_ >= 3 && teleop_mode_ >= 2;
     if(fr3_husky_model_updater_.use_wheel_vel_desired_) fr3_husky_model_updater_.wheel_vel_desired_ = fr3_husky_model_updater_.wheel_vel_;
 
+    // The NRIC starts from the measured state
+    fr3_husky_model_updater_.robot_controller_->moma.resetNRIC();
+
     // QPID starts without the values of the previous goal
     fr3_husky_model_updater_.robot_controller_->mani.resetQPID();
     fr3_husky_model_updater_.robot_controller_->moma.resetQPID();
@@ -738,6 +741,9 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
                 break;
             }
         }
+        // NRIC on the arm torque of QPID; comment out the next line to apply the torque as it is
+        if(control_mode_ == 3) fr3_husky_model_updater_.robot_controller_->moma.NRIC(fr3_husky_model_updater_.torque_desired_total_, wheel_acc_desired, fr3_husky_model_updater_.torque_desired_total_);
+
         is_qp_solved = is_qp_solved_wb;
         time_verbose = time_verbose_wb;
     }
@@ -969,6 +975,8 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
 
 void ViveTracker::onStop(StopReason reason)
 {
+    // the NRIC ends with the goal: the controller acts on the measured state again
+    fr3_husky_model_updater_.robot_controller_->moma.resetNRIC();
     fr3_husky_model_updater_.use_wheel_vel_desired_ = false;
     model_updater_.haltCommands();
 

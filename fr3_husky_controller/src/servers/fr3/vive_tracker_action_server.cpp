@@ -187,6 +187,9 @@ void ViveTracker::onStart()
         ee_data_[right_controller_ee_name_].setDesired();
     }
 
+    // The NRIC starts from the measured state
+    fr3_model_updater_.robot_controller_->resetNRIC();
+
     // QPID starts without the values of the previous goal
     fr3_model_updater_.robot_controller_->resetQPID();
 
@@ -469,6 +472,8 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
             default:
                 break;
         }
+        // NRIC on the torque of QPID; comment out the next line to apply the torque as it is
+        if(control_mode_ == 3) fr3_model_updater_.robot_controller_->NRIC(fr3_model_updater_.torque_desired_total_, fr3_model_updater_.torque_desired_total_);
     
         fr3_model_updater_.writeCommand(fr3_model_updater_.torque_desired_total_ - fr3_model_updater_.g_total_); // robot_controller automatically add gravity force
     
@@ -484,6 +489,8 @@ ViveTracker::ComputeResult ViveTracker::compute(const rclcpp::Time& time, const 
 
 void ViveTracker::onStop(StopReason reason)
 {
+    // the NRIC ends with the goal: the controller acts on the measured state again
+    fr3_model_updater_.robot_controller_->resetNRIC();
     model_updater_.haltCommands();
 
     const char* reason_str = "none";

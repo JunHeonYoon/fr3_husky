@@ -87,6 +87,12 @@
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
             acceleration:
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
+        nric:
+          kr: 30.0
+          kp: 25.0
+          ki: 20.0
+          inertia_floor: 0.1
+          reset_error: 0.05
         QPID_weight:
           tracking:
             weights: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0]
@@ -133,6 +139,12 @@
               manipulator: [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.1]
             acceleration:
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
+        nric:
+          kr: 30.0
+          kp: 25.0
+          ki: 20.0
+          inertia_floor: 0.1
+          reset_error: 0.05
         QPID_weight:
           tracking:
             weights: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0]
@@ -190,6 +202,12 @@
             acceleration:
               manipulator: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001,
                             0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001]
+        nric:
+          kr: 30.0
+          kp: 25.0
+          ki: 20.0
+          inertia_floor: 0.1
+          reset_error: 0.05
         QPID_weight:
           tracking:
             weights: [10.0, 10.0, 10.0, 40.0, 40.0, 40.0]

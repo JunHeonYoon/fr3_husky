@@ -125,6 +125,37 @@ fr3_action_controller:
               default_value: [0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001, 0.000001],
               description: "Weight for damping manipulator joint acceleration (size must be 7 * num_robot)"
             }
+    nric:
+      kr: {
+          type: double,
+          default_value: 30.0,
+          description: "NRIC gain of the auxiliary torque, per unit of the arm inertia",
+          read_only: true
+        }
+      kp: {
+          type: double,
+          default_value: 25.0,
+          description: "NRIC proportional gain on the position error",
+          read_only: true
+        }
+      ki: {
+          type: double,
+          default_value: 20.0,
+          description: "NRIC integral gain on the position error",
+          read_only: true
+        }
+      inertia_floor: {
+          type: double,
+          default_value: 0.1,
+          description: "Lower bound on the inertia that scales the NRIC gain kr",
+          read_only: true
+        }
+      reset_error: {
+          type: double,
+          default_value: 0.05,
+          description: "Position error [rad] beyond which the NRIC nominal state is reset",
+          read_only: true
+        }
     QPID_weight:
       tracking:
         weights: {
